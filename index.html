@@ -1623,7 +1623,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V291";
+const APP_VERSION = "V292";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -7963,7 +7963,28 @@ function exportResumenPDF(){
 }
 
 /* ---------- PDF de RRHH · Datos Personales (nómina) ---------- */
-function exportRRHHPDF(){
+/* V292: el PDF sale tal como se ve la tabla: mismos filtros, mismo orden y solo las columnas visibles */
+function exportRRHHPDF(ev){
+  const bt=ev&&ev.currentTarget, box=(bt&&bt.closest(".card,.fs-overlay"))||document.getElementById("app");
+  const tb=box&&box.querySelector("table");
+  if(tb){
+    const txt=el=>{ const c=el.cloneNode(true); c.querySelectorAll(".arw,.hf-btn,button,svg").forEach(x=>x.remove()); return c.textContent.replace(/[⇅▲▼]/g,"").replace(/\s+/g," ").trim(); };
+    const ths=[...tb.querySelectorAll("thead th")];
+    const keep=[]; ths.forEach((th,i)=>{ const t=txt(th); if(t && !/^ficha$/i.test(t) && !th.querySelector("input")) keep.push({i,t,der:th.classList.contains("tot")}); });
+    const celda=td=>{ if(!td) return ""; const inp=td.querySelector("input:not([type=checkbox])"); if(inp){ const v=parseFloat(inp.value); return isFinite(v)&&v?money(v):"–"; } return txt(td)||"–"; };
+    const trs=[...tb.querySelectorAll("tbody tr")];
+    const totTr=trs.find(tr=>tr.classList.contains("tr-total"))||tb.querySelector("tfoot tr");
+    const body=trs.filter(tr=>tr!==totTr&&tr.children.length>=ths.length-1).map(tr=>keep.map(k=>celda(tr.children[k.i])));
+    const foot=totTr?keep.map(k=>{ const td=totTr.children[k.i]; return td?txt(td):""; }):null;
+    if(foot&&!foot.some(Boolean)) foot[0]="Total";
+    const now=new Date(), hoy=now.toLocaleDateString("es-BO",{day:"2-digit",month:"long",year:"numeric"});
+    const ctx=_pdfNew("RRHH · Costo de nómina", "NUMMEROS · Moneda "+CUR+" · "+hoy, keep.length>5?"landscape":"portrait"); if(!ctx) return;
+    const V=STATE._rhPDF; ctx.h2("Detalle de nómina ("+body.length+(V?" de "+V.total:"")+" colaboradores)");
+    const st={}; keep.forEach((k,j)=>{ if(k.der) st[j]={halign:"right"}; });
+    ctx.table(keep.map(k=>k.t), body, foot, st);
+    _pdfSave(ctx, "RRHH Nómina PE$O", "RRHH_Nomina_"+now.toISOString().slice(0,10)+".pdf");
+    return;
+  }
   const V=STATE._rhPDF; if(!V){ alert("Abre RRHH · Datos Personales y vuelve a intentar."); return; }
   const now=new Date(), hoy=now.toLocaleDateString("es-BO",{day:"2-digit",month:"long",year:"numeric"});
   const mny=n=> CUR==="BOB"? ("Bs "+f2(n*(RATE||0))) : ("$"+f2(n));

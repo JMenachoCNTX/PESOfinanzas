@@ -1480,6 +1480,13 @@ html.tema-oscuro .nm-logo-claro{display:none} html.tema-oscuro .nm-logo-oscuro{d
       <div class="field"><label>Fecha de contabilización</label><input type="date" id="f_fechaCont"></div>
       <div class="field"><label>Meses a distribuir</label><input type="number" id="f_meses" min="1" max="60" step="1" placeholder="1" title="Si el pago cubre varios meses, escribe cuántos. Se reparte en partes iguales desde el mes de la Fecha de contabilización (en la vista Devengado)."></div>
     </div>
+    <div class="field" id="f_repWrap" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:650;margin:0"><input type="checkbox" id="f_rep" style="width:16px;height:16px"> Repetir cada mes (el mismo pago en varios meses)</label>
+      <div id="f_repBox" hidden style="margin-top:8px">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="mini">Desde el mes de la <b>Fecha de pago</b> hasta:</span><input type="month" id="f_repHasta" style="max-width:180px"></div>
+        <div class="mini" id="f_repInfo" style="margin-top:6px;color:#235347"></div>
+      </div>
+    </div>
     <div class="field"><label>Concepto *</label><input id="f_concepto" placeholder="Ej: Pago AWS julio" autocomplete="off"></div>
     <div class="f2">
       <div class="field"><label>Importe *</label><input id="f_importe" type="number" step="0.01" placeholder="0.00"></div>
@@ -1623,7 +1630,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V294";
+const APP_VERSION = "V295";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -4307,7 +4314,7 @@ function renderEgresosGeneral(){
     ...(fCostos.length?[{k:"egGenCosto",lbl:"Fijo/Variable",seg:true,disp:v=>costoLabel(v),opts:fCostos.map(c=>({v:c,t:costoLabel(c)})),ph:"Fijo / Variable"}]:[])
   ];
   const egGenFB=fbHTML("eggf", egGenFilterDefs);
-  const toolbar=`<div class="toolbar" style="align-items:center">${esearch("egGenSearch","Buscar concepto, beneficiario, importe, cuenta…",STATE.egGenSearch)}${egGenFB.bar}<div class="spacer"></div><button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el Excel de la tarjeta corporativa o el extracto CSV de Altitude">⬆ Importar tarjeta (Excel / Altitude)</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv" hidden></div>${egGenFB.panel}`;
+  const toolbar=`<div class="toolbar" style="align-items:center">${esearch("egGenSearch","Buscar concepto, beneficiario, importe, cuenta…",STATE.egGenSearch)}${egGenFB.bar}<div class="spacer"></div><button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el Excel de la tarjeta corporativa o el extracto CSV de Altitude">⬆ Importar tarjeta (Excel / Altitude)</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv" hidden>${STATE.egFB?`<button class="btn primary btn-icon" id="egGenAdd" title="Registrar un gasto nuevo (o el mismo pago en varios meses)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Registrar gasto</button>`:""}</div>${egGenFB.panel}`;
   $("#app").innerHTML=`<p class="section-intro">Todos los egresos en <b>una sola lista</b>: los de <b>Egresos</b> + las <b>salidas</b> de <b>Mercury</b> y <b>BitGo</b>, con las mismas cuentas contables. <span class="mini">(No modifica la pestaña Bancos.)</span></p>
     ${kpis}${pills}
     <div class="card" data-tx="eggen"><div class="head"><h3>Todos los egresos</h3><span class="mini">${fmt(totUSD)} · Bs ${f2(totBOB)} · clic en un encabezado para ordenar</span></div>
@@ -4321,6 +4328,7 @@ function renderEgresosGeneral(){
   STATE._tx=Object.assign(STATE._tx||{},{eggen:{cols,rows:sorted,tot:totRow}});
   const si=$("#egGenSearch"); if(si){ si.addEventListener("input",()=>{STATE.egGenSearch=si.value;STATE._focus=true;render();}); }
   fbWire("eggf", egGenFilterDefs);
+  { const ga=$("#egGenAdd"); if(ga) ga.addEventListener("click",()=>abrirFormEgreso()); }   // V295
   document.querySelectorAll("#egGenSrcSeg button").forEach(b=>b.addEventListener("click",()=>{ STATE.egGenSrc=b.dataset.v; render(); }));
   tarjetaWire(); wireCaCells();
   document.querySelectorAll(".eg-ed").forEach(b=>b.addEventListener("click",ev=>{ ev.stopPropagation(); const e=(STATE.egresos||[]).find(x=>x._id===b.dataset.id); if(e) abrirFormEgreso(e); }));
@@ -11529,10 +11537,25 @@ function abrirFormEgreso(ed, copia){
   const sv=$("#egFormSave"); if(sv) sv.textContent=edit?"Guardar cambios":(STATE._egCopia?"Guardar copia":"Guardar gasto");
   const so=$("#egFormSaveOtra"); if(so) so.style.display=STATE._egCopia?"":"none";
   if(STATE._egCopia&&ld) ld.innerHTML="Es una <b>copia</b> del gasto: cambia la <b>fecha</b>, el <b>importe</b> o lo que haga falta y guárdala. Se registra como un gasto nuevo; el original no cambia.";
+  { const rw=$("#f_repWrap"), rc=$("#f_rep"), rh=$("#f_repHasta"); if(rc) rc.checked=false; if(rh) rh.value=""; if(rw) rw.style.display=(edit||!STATE.egFB)?"none":""; egRepInfo();
+    if(rc&&!rc._w){ rc._w=1; rc.addEventListener("change",()=>{ if(rc.checked&&rh&&!rh.value){ const y=new Date().getFullYear(); rh.value=y+"-"+String(new Date().getMonth()+1).padStart(2,"0"); } egRepInfo(); });
+      ["f_repHasta","f_fechaPago","f_importe","f_moneda"].forEach(id=>{ const el=$("#"+id); if(el) el.addEventListener("input",egRepInfo); }); } }
   const m=$("#egFormMsg"); m.className="msg"; m.textContent="";
   $("#egForm").classList.add("show");
   const c=STATE._egCopia?$("#f_fechaPago"):$("#f_concepto"); if(c) c.focus();
 }
+/* V295: «Repetir cada mes»: el mismo gasto en cada mes, desde la Fecha de pago hasta el mes elegido (mismo día; si el mes es más corto, el último día) */
+function _isoMasMeses(iso,k){ if(!iso) return ""; const [y,m,d]=iso.split("-").map(Number); const t=new Date(y,m-1+k,1); const ult=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();
+  return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(Math.min(d,ult)).padStart(2,"0"); }
+function egRepMeses(){ const on=$("#f_rep")&&$("#f_rep").checked, fp=($("#f_fechaPago")||{}).value||"", h=($("#f_repHasta")||{}).value||"";
+  if(!on||!fp||!h) return 0; const [y1,m1]=fp.split("-").map(Number), [y2,m2]=h.split("-").map(Number); const n=(y2-y1)*12+(m2-m1)+1; return n>0?Math.min(n,60):0; }
+function egRepInfo(){ const box=$("#f_repBox"), on=$("#f_rep")&&$("#f_rep").checked; if(box) box.hidden=!on; const inf=$("#f_repInfo"); if(!inf) return;
+  if(!on){ inf.textContent=""; return; } const fp=($("#f_fechaPago")||{}).value||"", n=egRepMeses();
+  if(!fp){ inf.textContent="Primero elige la Fecha de pago (el primer mes)."; return; }
+  if(!($("#f_repHasta")||{}).value){ inf.textContent="Elige hasta qué mes."; return; }
+  if(!n){ inf.style.color="var(--rose)"; inf.textContent="El mes «hasta» debe ser igual o posterior al de la Fecha de pago."; return; }
+  inf.style.color="#235347"; const imp=parseFloat(($("#f_importe")||{}).value)||0, mon=(($("#f_moneda")||{}).value||"USD").toUpperCase();
+  const fin=_isoMasMeses(fp,n-1); inf.textContent="Se registrarán "+n+" gastos, uno por mes: del "+fmtDate(fp)+" al "+fmtDate(fin)+(imp?" · total "+mon+" "+f2(imp*n):"")+"."; }
 function cerrarFormEgreso(){ $("#egForm").classList.remove("show"); STATE._egEdit=null; STATE._egCopia=false; STATE._egOtra=false; STATE._compReg=null; const cm=$("#egCompMsg"); if(cm) cm.textContent=""; }
 function guardarEgreso(){
   const m=$("#egFormMsg");
@@ -11590,6 +11613,18 @@ async function guardarEgresoFB(m){
       await egresoActualizar(editId,f,false);
       if(caOrig&&caNuevo&&caNuevo!==caOrig){ ensureHuellas(); const nu=(STATE.egresos||[]).find(e=>e._id===editId);   // V264: la cuenta elegida a mano le gana a las reglas
         if(nu&&nu._hu){ await NMFB.asigGuardar([{fuente:"Egresos",huella:nu._hu,ca:caNuevo}]); STATE.asigManual=(STATE.asigManual||[]).filter(a=>!(a.fuente==="Egresos"&&a.huella===nu._hu)).concat([{fuente:"Egresos",huella:nu._hu,ca:caNuevo}]); STATE._amSrc=null; STATE._amIdx=null; } } }
+    else if($("#f_rep")&&$("#f_rep").checked){   // V295: el mismo gasto en varios meses
+      const n=egRepMeses(); if(!n) throw new Error("Revisa la Fecha de pago y el mes «hasta» de «Repetir cada mes».");
+      if(!confirm("Se registrarán "+n+" gastos de «"+datos.concepto+"» ("+datos.moneda+" "+f2(datos.importe)+" cada uno), uno por mes, del "+fmtDate(datos.fechaPago)+" al "+fmtDate(_isoMasMeses(datos.fechaPago,n-1))+".\n\n¿Continuar?")){ btn.textContent=txt; btn.disabled=false; return; }
+      const lista=[]; for(let k=0;k<n;k++) lista.push(Object.assign({},datos,{fechaPago:_isoMasMeses(datos.fechaPago,k), fechaCont:datos.fechaCont?_isoMasMeses(datos.fechaCont,k):""}));
+      const r=await egresosRegistrarLote("",lista); if(!r||r.error) throw new Error((r&&r.error)||"No se pudo guardar.");
+      await egresosRefrescar();
+      const caNuevo=$("#f_cc").value.trim();
+      if(caNuevo){ ensureHuellas(); const nus=(STATE.egresos||[]).filter(e=>e._raw&&e._raw._orden).sort((a,b)=>(a._raw._orden||0)-(b._raw._orden||0)).slice(-n);
+        const as=nus.filter(e=>e._hu&&ancEgreso(e).ca!==caNuevo).map(e=>({fuente:"Egresos",huella:e._hu,ca:caNuevo}));
+        if(as.length){ await NMFB.asigGuardar(as); const hs=new Set(as.map(a=>a.huella)); STATE.asigManual=(STATE.asigManual||[]).filter(a=>!(a.fuente==="Egresos"&&hs.has(a.huella))).concat(as); STATE._amSrc=null; STATE._amIdx=null; } }
+      m.className="msg ok"; m.textContent=n+" gastos guardados ✓";
+      setTimeout(()=>{ btn.textContent=txt; btn.disabled=false; cerrarFormEgreso(); render(); },900); return; }
     else { const r=await egresosRegistrarLote("",[datos]); if(!r||r.error) throw new Error((r&&r.error)||"No se pudo guardar.");
       try{ compMarcarRegistrado(datos); }catch(_){}
       await egresosRefrescar();

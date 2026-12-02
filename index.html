@@ -1630,7 +1630,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V295";
+const APP_VERSION = "V296";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -11616,7 +11616,7 @@ async function guardarEgresoFB(m){
     else if($("#f_rep")&&$("#f_rep").checked){   // V295: el mismo gasto en varios meses
       const n=egRepMeses(); if(!n) throw new Error("Revisa la Fecha de pago y el mes «hasta» de «Repetir cada mes».");
       if(!confirm("Se registrarán "+n+" gastos de «"+datos.concepto+"» ("+datos.moneda+" "+f2(datos.importe)+" cada uno), uno por mes, del "+fmtDate(datos.fechaPago)+" al "+fmtDate(_isoMasMeses(datos.fechaPago,n-1))+".\n\n¿Continuar?")){ btn.textContent=txt; btn.disabled=false; return; }
-      const lista=[]; for(let k=0;k<n;k++) lista.push(Object.assign({},datos,{fechaPago:_isoMasMeses(datos.fechaPago,k), fechaCont:datos.fechaCont?_isoMasMeses(datos.fechaCont,k):""}));
+      const lista=[]; for(let k=0;k<n;k++) lista.push(Object.assign({},datos,{fechaPago:_isoMasMeses(datos.fechaPago,k), fechaCont:(datos.fechaCont&&datos.fechaCont.slice(0,7)===datos.fechaPago.slice(0,7))?_isoMasMeses(datos.fechaCont,k):_isoMasMeses(datos.fechaPago,k)}));   // si la contabilización no es del mismo mes, va con la fecha de pago
       const r=await egresosRegistrarLote("",lista); if(!r||r.error) throw new Error((r&&r.error)||"No se pudo guardar.");
       await egresosRefrescar();
       const caNuevo=$("#f_cc").value.trim();

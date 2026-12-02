@@ -1623,7 +1623,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V293";
+const APP_VERSION = "V294";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -8771,7 +8771,7 @@ function bitgoImportarArchivo(file){
       if(BG_NUM_COLS.indexOf(c)>=0){ v=(v===""||/^null$/i.test(v))?null:Number(v); if(v!==null&&!isFinite(v)) v=null; }
       o[c]=v; }); return o; }).filter(o=>o.TX_ID);
     if(!filas.length){ alert("El archivo no tiene movimientos."); return; }
-    const porW={}; filas.forEach(o=>{ const w=String(o.WALLET_LABEL||"(sin wallet)").replace(/^\s*-\s*/,""); porW[w]=(porW[w]||0)+1; });
+    const porW={}; filas.forEach(o=>{ const w=bgWalletLimpia(o.WALLET_LABEL)||"(sin wallet)"; porW[w]=(porW[w]||0)+1; });
     const fs=filas.map(o=>String(o.DATETIME).slice(0,10)).sort(), dmy=s=>s.split("-").reverse().join("/");
     if(!confirm(`Extracto BitGo: ${filas.length} movimientos, del ${dmy(fs[0])} al ${dmy(fs[fs.length-1])}.\n\n`+
       Object.keys(porW).map(w=>"• "+w+": "+porW[w]).join("\n")+
@@ -10709,12 +10709,14 @@ async function bitgoFB(){
   const meta=await NMFB.cfgGet("bitgoFB"); if(!meta||!meta.migrado) return null;
   return bitgoLeer(meta.cols);
 }
+/* V294: el CSV nuevo de BitGo trae la wallet como «'- PESO: Sueldos»: se quita el apóstrofo y el guion */
+function bgWalletLimpia(w){ return String(w==null?"":w).replace(/^[\s'"\u2018\u2019\u2013\u2014-]+/,"").trim(); }
 async function bitgoLeer(cols){
   const m=await NMFB.cfgGet("h_bitgo"); if(!m||!m.partes) throw new Error("Faltan los datos de BitGo en Firebase.");
   const ps=await Promise.all(Array.from({length:m.partes},(_,i)=>NMFB.cfgGet("h_bitgo_"+i)));
   const rows=[];
   ps.forEach((p,i)=>{ if(!p||!Array.isArray(p.filas)) throw new Error("Falta la parte "+i+" de BitGo en Firebase.");
-    p.filas.forEach((r,j)=>{ cols.forEach(c=>{ if(r[c]===undefined) r[c]=""; }); r._p=i; r._i=j; rows.push(r); }); });
+    p.filas.forEach((r,j)=>{ cols.forEach(c=>{ if(r[c]===undefined) r[c]=""; }); if(r.WALLET_LABEL) r.WALLET_LABEL=bgWalletLimpia(r.WALLET_LABEL); r._p=i; r._i=j; rows.push(r); }); });
   return {cols:cols,rows:rows,_ver:m.actualizado||""};
 }
 /* Copia lo que hoy viene de la hoja y solo marca «migrado» si lo que se lee de vuelta es idéntico */
@@ -10738,10 +10740,10 @@ async function bitgoImportarFB(filas){
   if(!NMFB.esAdmin()) throw new Error("Solo un administrador puede importar el extracto.");
   const bg=STATE.bitgo, m=await NMFB.cfgGet("h_bitgo");
   if(!m||(m.actualizado||"")!==(bg._ver||"")) throw new Error("Alguien importó movimientos hace poco. Pulsa Actualizar y vuelve a intentar.");
-  const k=(t,w)=>String(t)+"|"+String(w).replace(/^\s*-\s*/,"").trim(), ya={}, agregados={}, sinHoja={}, nuevos=[]; let repetidos=0;
+  const k=(t,w)=>String(t)+"|"+bgWalletLimpia(w), ya={}, agregados={}, sinHoja={}, nuevos=[]; let repetidos=0;
   bg.rows.forEach(r=>{ const x=k(r.TX_ID,r.WALLET_LABEL); ya[x]=(ya[x]||0)+1; });
   filas.forEach(o=>{ const x=k(o.TX_ID,o.WALLET_LABEL); if(ya[x]>0){ ya[x]--; repetidos++; return; }
-    const w=String(o.WALLET_LABEL||"").replace(/^\s*-\s*/,"").trim(), c=(w.match(/sueldos|marketing|refunds|treasury/i)||[""])[0];
+    const w=bgWalletLimpia(o.WALLET_LABEL), c=(w.match(/sueldos|marketing|refunds|treasury/i)||[""])[0];
     if(!c){ sinHoja[w||"(sin wallet)"]=1; return; }
     const cat=c[0].toUpperCase()+c.slice(1).toLowerCase(), f=String(o.DATETIME).slice(0,10), n=Object.assign({},o,{WALLET_LABEL:w,_cat:cat});
     n["MM/DD/YYYY"]=f; n["Mes"]=BG_MESES[+f.slice(5,7)-1]||""; n["Año"]=f.slice(0,4);

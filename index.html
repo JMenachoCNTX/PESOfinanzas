@@ -1630,7 +1630,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V296";
+const APP_VERSION = "V297";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -2914,6 +2914,11 @@ function compSubirUno(file, leer){ return compArchivoABase64(file).then(p=>new P
     .withFailureHandler(e=>ko(e||new Error("Error de conexión"))).subirComprobante(pin,p); })); }
 function compNuevo(r,origen){ return {id:"C"+Date.now()+Math.random().toString(36).slice(2,6), driveId:r.driveId, url:r.url, nombre:r.nombre, mime:r.mime, origen:origen||"sistema",
   subido:new Date().toISOString(), por:(NMFB.sesion&&NMFB.sesion.email)||"", ia:(r.ia&&!r.ia.error)?r.ia:{}, iaErr:(r.ia&&r.ia.error)||"", estado:"pendiente"}; }
+/* V297: el error de Gemini en inglés y largo → aviso corto en español (el texto completo queda al pasar el mouse) */
+function iaErrCorto(e){ const t=String(e||""); if(!t) return "";
+  if(/quota|RESOURCE_EXHAUSTED|billing|rate.?limit/i.test(t)) return "La IA (Gemini) llegó a su límite de uso. Llena los datos a mano o pulsa ↻ IA más tarde.";
+  if(/ocupad|overloaded|503|UNAVAILABLE/i.test(t)) return "La IA (Gemini) está ocupada. Pulsa ↻ IA en unos minutos.";
+  return t.length>160?t.slice(0,160)+"…":t; }
 function compVer(c){ if(!c) return; const ov=document.createElement("div"); ov.className="overlay show"; ov.style.zIndex="420";
   ov.innerHTML=`<div class="modal" style="max-width:900px;width:96vw"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0">${esc(c.nombre||"Comprobante")}</h2><button class="x" id="cvX">&times;</button></div>
     <iframe src="https://drive.google.com/file/d/${encodeURIComponent(c.driveId)}/preview" style="width:100%;height:68vh;border:0;border-radius:12px;margin-top:12px;background:var(--field)" allow="autoplay"></iframe>
@@ -3002,7 +3007,7 @@ document.addEventListener("click",ev=>{ if(ev.target&&ev.target.id==="egCompBtn"
 document.addEventListener("change",ev=>{ if(!ev.target||ev.target.id!=="egCompFile") return; const file=ev.target.files[0]; ev.target.value=""; if(!file) return;
   const m=$("#egCompMsg"); m.textContent="Subiendo y leyendo con IA…";
   compSubirUno(file).then(r=>{ const c=compNuevo(r,"sistema"); STATE.comps=(STATE.comps||[]).concat([c]); compGuardarLista(); compLlenarForm(c);
-    m.textContent=c.iaErr?("Guardado en Drive ✓ · la IA no pudo leerlo ("+c.iaErr+"). Llena los datos a mano."):"Leído ✓ Revisa los datos y completa lo que falte."; })
+    m.textContent=c.iaErr?("Guardado en Drive ✓ · la IA no pudo leerlo ("+iaErrCorto(c.iaErr)+"). Llena los datos a mano."):"Leído ✓ Revisa los datos y completa lo que falte."; })
   .catch(e=>{ m.textContent="✕ "+((e&&e.message)||e); }); });
 /* V205: al abrir la bandeja se pide al servidor revisar Slack en ese momento (no esperar los 15 min del activador)
    y se vuelve a leer la bandeja de Firebase (2-3 lecturas). Máximo una vez cada 2 minutos. */
@@ -3187,7 +3192,7 @@ function renderComprobantes(){
   const filas=V.map(c=>{ const ia=c.ia||{}; return `<tr>
       <td>${!c.driveId?'<span class="comp-th comp-th-x" title="Registrado por mensaje en Slack, sin archivo">💬</span>':`<img class="comp-th" src="https://drive.google.com/thumbnail?id=${encodeURIComponent(c.driveId)}&sz=w120" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'comp-th comp-th-x',textContent:'${/pdf/.test(c.mime||"")?"PDF":"IMG"}'}))">`}</td>
       <td>${esc(ia.fecha||"–")}</td><td style="text-align:left">${ia.tipo_documento?`<span class="tag">${esc(ia.tipo_documento)}</span> `:""}<b>${esc(ia.proveedor||"(sin proveedor)")}</b><span class="sub2">${esc(ia.concepto||c.mensaje||c.nombre||"")}</span>${(()=>{ const cd=compCidreDe(c); return cd?`<span class="sub2" title="Pago encontrado en la Conciliación CIDRE (mismo monto, fecha cercana)">🏦 CIDRE: ${esc(cd.con)}</span>`:""; })()}${(()=>{ if(c.estado==="registrado"||c.estado==="descartado") return ""; const r=compSugerir(c);
-        return r.ca?`<span class="sub2" style="color:#235347" title="${esc(r.src==="ia"?(c.iaCaMotivo||"Sugerida por la IA"):"Cuenta analítica que el sistema sugiere"+(r.src==="adiv"?" (aproximada)":""))}; al Registrar puedes cambiarla">${r.src==="ia"?"✦":"💡"} ${esc(r.ca)}${r.src==="adiv"?" (aprox.)":""}${r.src==="ia"&&c.iaCaConf?" · confianza "+esc(c.iaCaConf):""}</span>`:""; })()}${c.iaCaErr?`<span class="sub2" style="color:var(--error)">${esc(c.iaCaErr)}</span>`:""}${c.iaErr?`<span class="sub2" style="color:var(--error)">IA: ${esc(c.iaErr)}</span>`:""}</td>
+        return r.ca?`<span class="sub2" style="color:#235347" title="${esc(r.src==="ia"?(c.iaCaMotivo||"Sugerida por la IA"):"Cuenta analítica que el sistema sugiere"+(r.src==="adiv"?" (aproximada)":""))}; al Registrar puedes cambiarla">${r.src==="ia"?"✦":"💡"} ${esc(r.ca)}${r.src==="adiv"?" (aprox.)":""}${r.src==="ia"&&c.iaCaConf?" · confianza "+esc(c.iaCaConf):""}</span>`:""; })()}${c.iaCaErr?`<span class="sub2" style="color:var(--error)" title="${esc(c.iaCaErr)}">${esc(iaErrCorto(c.iaCaErr))}</span>`:""}${c.iaErr?`<span class="sub2" style="color:var(--error)" title="${esc(c.iaErr)}">IA: ${esc(iaErrCorto(c.iaErr))}</span>`:""}</td>
       <td style="text-align:left">${c.estado==="pendiente"?`<textarea class="cp-nota" data-id="${c.id}" rows="2" placeholder="¿Qué es este gasto? Ej.: seguro de salud del equipo" title="La IA lee esta explicación para elegir la cuenta">${esc(c.nota||"")}</textarea>`:`<span class="mini">${esc(c.nota||"–")}</span>`}</td>
       <td class="num">${ia.monto!=null&&ia.monto!==""?esc((ia.moneda||"")+" "+f2(+ia.monto)):"–"}</td>
       <td><span class="tag">${c.origen==="slack"?"Slack":(c.origen==="slack-chat"?"Slack (mensaje)":(c.origen==="billing"?"Billing":"Sistema"))}</span></td>
@@ -3229,7 +3234,7 @@ function renderComprobantes(){
     // V195: si Gemini está ocupado, se reintenta solo hasta 3 veces
     const intentar=(n)=>google.script.run.withSuccessHandler(r=>{ if(r&&r.ok&&r.ia&&!r.ia.error){ c.ia=r.ia; c.iaErr=""; compGuardarLista().then(render); return; }
         const err=(r&&(r.error||(r.ia&&r.ia.error)))||"No se pudo leer";
-        if(n<3 && /ocupad|429|503|500|intenta/i.test(err)){ b.textContent="Reintentando ("+(n+1)+"/3)…"; setTimeout(()=>intentar(n+1),6000); return; }
+        if(n<3 && !/quota|RESOURCE_EXHAUSTED/i.test(err) && /ocupad|429|503|500|intenta/i.test(err)){ b.textContent="Reintentando ("+(n+1)+"/3)…"; setTimeout(()=>intentar(n+1),6000); return; }
         c.iaErr=err; compGuardarLista().then(render); })
       .withFailureHandler(e=>{ c.iaErr=(e&&e.message)||"Error"; render(); }).leerComprobante(compPin(), c.driveId);
     intentar(0); }));

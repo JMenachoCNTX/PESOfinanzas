@@ -1652,7 +1652,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V304";
+const APP_VERSION = "V305";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -8838,9 +8838,10 @@ function bitgoImportarArchivo(file){
    («Consumo a clasificar») y los pendientes. Se revisa en una lista y se guardan todos juntos. */
 const TJ_MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const TJ_PERSONAL=/consumo a clasificar|personal/i;
-/* V304: tarjetas PesoCard de la EMPRESA (se recargan con dinero de PE$O): sus gastos no son de un socio
-   y no van a Socios y Capital. «antes» = cuenta donde se registraban antes (para no duplicar y poder pasarlos). */
-const TJ_EMPRESA={"3079":{cuenta:"TC Peso Card 3079",por:"PE$O",antes:"TC Alejo"}};
+/* V305: las dos PesoCard (3079 y 1782) son de Alejo: van a «TC Alejo» y se le devuelven (Socios y Capital).
+   Cada gasto guarda en el comentario de qué tarjeta salió («Tarjeta PesoCard 3079»).
+   TJ_EMPRESA queda para una futura tarjeta que sea de la empresa (dígitos → {cuenta, por, antes}). */
+const TJ_EMPRESA={};
 const tjDigDe=e=>(String((e&&e.coment)||"").match(/(?:···|PesoCard\s*(?:••••\s*)?)(\d{4})/)||[])[1]||"";
 // V301: comercios de consumo personal (no son gastos de la empresa): salen sin marcar
 const TJ_PERSONAL_PROV=/pedidos ?ya|apple\.com\/ ?bill|netflix|playstation|spotify|disney|audible|amazon prime|prime video|hbo|youtube premium|\bsteam\b|xbox|crunchyroll|paramount/i;
@@ -8956,6 +8957,8 @@ function pesocardPdfImportar(file){
   };
   rd.readAsArrayBuffer(file);
 }
+// V305: «···3079» del Excel → «PesoCard 3079» (igual que el PDF; así se busca «PesoCard 3079» en Egresos)
+function _tjTar(v){ v=String(v||"").trim(); const d=v.match(/(\d{4})\s*$/); return d?"PesoCard "+d[1]:v; }
 function tarjetaImportarArchivo(file){
   if(/\.pdf$/i.test(file.name)){ pesocardPdfImportar(file); return; }
   if(/\.csv$/i.test(file.name)){ const rt=new FileReader();
@@ -8978,7 +8981,7 @@ function tarjetaImportarArchivo(file){
     const g=(r,k)=>c[k]>=0?r[c[k]]:"";
     const movs=R.slice(hi+1).map(r=>({f:_tjFecha(g(r,"f")),prov:String(g(r,"prov")).trim(),desc:String(g(r,"desc")).trim(),
       tipo:String(g(r,"tipo")).trim(),usd:Math.round(toNum(g(r,"usd"))*100)/100,orig:toNum(g(r,"orig")),mon:String(g(r,"mon")).trim().toUpperCase(),
-      pais:String(g(r,"pais")).trim(),est:String(g(r,"est")).trim(),tar:String(g(r,"tar")).trim()})).filter(m=>m.f&&m.prov&&m.usd);
+      pais:String(g(r,"pais")).trim(),est:String(g(r,"est")).trim(),tar:_tjTar(g(r,"tar"))})).filter(m=>m.f&&m.prov&&m.usd);
     if(!movs.length){ alert("El Excel no tiene movimientos."); return; }
     tarjetaRevisar(movs, file.name);
   };
@@ -11581,7 +11584,7 @@ function distinctVals(field){ const s=new Set(); STATE.egresos.forEach(r=>{ cons
 function fillDL(id,vals){ const dl=$("#"+id); if(dl) dl.innerHTML=vals.map(v=>`<option value="${esc(v)}"></option>`).join(""); }
 /* V195: cuentas desde donde se paga (columna "Tipo de Pago"). Los socios van con su nombre para que entren en Rendiciones. */
 /* V196: cuentas desde donde se paga. CIDRE es en BOB; TC Alejo / TC JP Velasco (tarjetas de los socios) en la moneda anotada; el resto en USD. */
-const CUENTAS_PAGO_BASE=["CIDRE - Peso Liquidez","TC Alejo","TC JP Velasco","TC Peso Card 3079","Mercury","Altitude","BitGo - Wallet Sueldos","BitGo - Wallet Marketing","BitGo - Wallet Refunds","BitGo - Wallet Treasury"];
+const CUENTAS_PAGO_BASE=["CIDRE - Peso Liquidez","TC Alejo","TC JP Velasco","Mercury","Altitude","BitGo - Wallet Sueldos","BitGo - Wallet Marketing","BitGo - Wallet Refunds","BitGo - Wallet Treasury"];
 function cuentasPago(){ const set=new Set(CUENTAS_PAGO_BASE); const bg=STATE.bitgo||{rows:[]}; (bg.rows||[]).forEach(r=>{ if(r._cat) set.add("BitGo - Wallet "+r._cat); }); return [...set]; }
 const CUENTAS_PAGO=CUENTAS_PAGO_BASE;
 function esCuentaCidre(t){ return /cidre|peso liquidez/i.test(String(t||"")); }

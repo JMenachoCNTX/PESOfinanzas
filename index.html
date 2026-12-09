@@ -1652,7 +1652,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V301";
+const APP_VERSION = "V302";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -4301,7 +4301,7 @@ function renderEgresosGeneral(){
   const sorted=[...rows].sort(mkCmp(S.key,S.dir,["usd","bob"],["fecha"]));
   STATE._egCxpRows=[]; let cols=[
     {label:"Origen",sortKey:"origen",render:r=>`<span class="tag">${esc(r.origen)}</span>`},
-    {label:"Fecha",sortKey:"fecha",render:r=>`<span class="mini">${esc(fmtDate(r.fecha)|| (mesES(r.m)+" "+(r.g||"")))}</span>`},
+    {label:"Fecha",sortKey:"fecha",render:r=>`<span class="mini">${r.fecha?fmtDate(r.fecha):esc(mesES(r.m)+" "+(r.g||""))}</span>`},
     {label:"Cuenta",sortKey:"kcuenta",render:r=>esc(r.kcuenta||"–")},
     {label:"Grupo",sortKey:"grupoc",render:r=>esc(r.grupoc||"–")},
     {label:"Sub Grupo",sortKey:"ksubgrupo",render:r=>esc(r.ksubgrupo||"–")},
@@ -4448,7 +4448,7 @@ function renderEgresosProveedor(){
     const tot=list.reduce((s,e)=>s+usdOf(e),0);
     const byMes=pers.map(()=>0); list.forEach(e=>{ const ix=pers.indexOf(perOf(e)); if(ix>=0) byMes[ix]+=usdOf(e); });
     const provSel=`<div class="select-wrap"><select id="provSelProv">${provsSorted.map(pv=>`<option value="${esc(pv)}"${pv===sel?" selected":""}>${esc(pv)}</option>`).join("")}</select></div>`;
-    const filas=list.map(e=>`<tr><td><span class="mini">${esc(fmtDate(e.fecha)||mesES(e.m))}</span></td><td>${esc(e.con||"–")}</td><td><span class="tag">${esc(e.origen||"–")}</span></td><td>${esc(e.cp||"–")}</td><td>${esc(e.ca||"–")}</td><td>${esc(e.e||"–")}</td><td class="num">${fmt(usdOf(e),2)}</td></tr>`).join("");
+    const filas=list.map(e=>`<tr><td><span class="mini">${e.fecha?esc(fmtDate(e.fecha)):esc(mesES(e.m))}</span></td><td>${esc(e.con||"–")}</td><td><span class="tag">${esc(e.origen||"–")}</span></td><td>${esc(e.cp||"–")}</td><td>${esc(e.ca||"–")}</td><td>${esc(e.e||"–")}</td><td class="num">${fmt(usdOf(e),2)}</td></tr>`).join("");
     const mesBars=byMes.map((v,i)=>[perLbl(pers[i]),v]).filter(e=>e[1]>0);
     content=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">${provSel}<span class="mini">Total ${sel==="__all"?"":esc(sel)} en ${YL}: <b>${fmt(tot,2)} USD</b> · ${list.length} pagos</span></div>
       <div class="grid cols-3-1">
@@ -5301,7 +5301,7 @@ function renderRRHH(){
     const scmp=(a,b)=>{ let va,vb; if(S.key==="monto"){va=a.monto;vb=b.monto;} else {va=String(a[S.key]||"").toLowerCase();vb=String(b[S.key]||"").toLowerCase();} let r=va<vb?-1:va>vb?1:0; return S.dir==="asc"?r:-r; };
     const ordered=[...pagos].sort(scmp);
     const cols=[
-      {label:"Fecha",sortKey:"fecha",render:p=>`<span class="mini">${esc(fmtDate(p.fecha)||"–")}</span>`},
+      {label:"Fecha",sortKey:"fecha",render:p=>`<span class="mini">${fmtDate(p.fecha)}</span>`},
       {label:"Wallet",sortKey:"wallet",render:p=>p.wallet?`<span class="mini">${esc(p.wallet)}</span>`:'<span class="zero">–</span>'},
       {label:"Movimiento",sortKey:"tipo",render:p=>p.tipo?`<span class="tag">${esc(p.tipo)}</span>`:'<span class="zero">–</span>'},
       {label:"Beneficiario / detalle",sortKey:"quien",render:p=>esc(p.quien||"–")},
@@ -5401,7 +5401,7 @@ function renderRRHH(){
       ? `<div class="msg ok" style="display:block;margin-bottom:12px"><b>Planilla de ${rhPerTxt(perSel)} cerrada ✓</b> · ${esc(fmtDate(String(cie.cerrado.cuando||"").slice(0,10))||"")} ${cie.cerrado.por?("por "+esc(cie.cerrado.por)):""}${adm?` <button class="xbtn" id="rhReabrir" style="margin-left:8px">Reabrir</button>`:""}</div>`
       : `<div class="msg ${nPend?"err":"ok"}" style="display:block;margin-bottom:12px">${nPend?`<b>${nPend} colaborador(es) pendiente(s)</b> en ${rhPerTxt(perSel)}. Si ya se les pagó (otro medio, otra wallet o con otro comentario), marca <b>confirmar pagado</b>.`:`Todos pagados en ${rhPerTxt(perSel)}.`}${adm?` <button class="btn primary" id="rhCerrar" style="margin-left:8px"${nPend?" disabled":""}>Cerrar planilla de ${rhPerTxt(perSel)}</button>`:""}</div>`);
     const sinTbl = sinColab.length ? `<div class="card"><div class="head"><h3>Pagos de ${rhPerTxt(perSel)} sin colaborador de la planilla</h3><span class="mini">elige a quién corresponde o cámbialo de mes</span></div>
-      ${tbl([{label:"Fecha",render:p=>`<span class="mini">${esc(fmtDate(p.fecha)||"–")}</span>`},{label:"Detalle",render:p=>esc(p.quien||"–")},
+      ${tbl([{label:"Fecha",render:p=>`<span class="mini">${fmtDate(p.fecha)}</span>`},{label:"Detalle",render:p=>esc(p.quien||"–")},
         {label:"Mes de planilla",render:p=>rhPerCelda(p)},
         {label:"Colaborador",render:p=>adm?`<div class="select-wrap"><select class="rh-colsel" data-tx="${esc(p.tx)}"><option value="">(sin asignar)</option>${selRow.emps.map(r=>`<option${p.colab===r.nombre?" selected":""}>${esc(r.nombre)}</option>`).join("")}</select></div>`:esc(p.colab||"–")},
         {label:"Monto",right:1,cls:"num",render:p=>money(p.monto)}],sinColab,null,null)}</div>` : "";
@@ -11930,7 +11930,11 @@ function hfAbrir(btn){
   hfMostrar(btn,{key,lb,cnt,selIni:F[lb]||null,dir:(HS&&HS.lb===lb)?HS.dir:"",orden:!src.rows.some(r=>r&&r._hijo)});
 }
 /* V301: tipo de valores de una columna: fecha (dd/mm/aaaa), número o texto */
-function gsFecha(v){ const d=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return d?+(d[3]+d[2].padStart(2,"0")+d[1].padStart(2,"0")):null; }
+const GS_MES={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,sep:9,set:9,oct:10,nov:11,dic:12};
+function gsFecha(v){ v=String(v).trim(); let d=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(d) return +(d[3]+d[2].padStart(2,"0")+d[1].padStart(2,"0"));
+  d=v.match(/^(\d{4})-(\d{2})-(\d{2})/); if(d) return +(d[1]+d[2]+d[3]);
+  d=v.match(/^(\d{1,2})\s+([a-záé]{3})[a-záé]*\.?\s+(?:de\s+)?(\d{4})/i); if(d&&GS_MES[d[2].toLowerCase()]) return +(d[3]+String(GS_MES[d[2].toLowerCase()]).padStart(2,"0")+d[1].padStart(2,"0"));
+  return null; }
 function gsEsNum(v){ return hfNum(v)!=null && /^[\s$(\-−+\d.,)%]*$/.test(String(v).replace(/Bs\.?|USD|BOB|US/gi,"")); }
 function gsTipo(vals){ const ne=vals.filter(v=>v!==""); if(!ne.length) return "txt";
   if(ne.every(v=>gsFecha(v)!=null)) return "fecha"; if(ne.every(gsEsNum)) return "num"; return "txt"; }

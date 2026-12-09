@@ -1652,7 +1652,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V302";
+const APP_VERSION = "V303";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -8839,7 +8839,7 @@ function bitgoImportarArchivo(file){
 const TJ_MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const TJ_PERSONAL=/consumo a clasificar|personal/i;
 // V301: comercios de consumo personal (no son gastos de la empresa): salen sin marcar
-const TJ_PERSONAL_PROV=/pedidos ?ya|apple\.com|netflix|playstation|spotify|disney|audible|amazon prime|prime video|hbo|youtube premium|\bsteam\b|xbox|crunchyroll|paramount/i;
+const TJ_PERSONAL_PROV=/pedidos ?ya|apple\.com\/ ?bill|netflix|playstation|spotify|disney|audible|amazon prime|prime video|hbo|youtube premium|\bsteam\b|xbox|crunchyroll|paramount/i;
 function _tjNorm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,""); }
 function _tjFecha(v){
   if(typeof v==="number"&&isFinite(v)){ const d=new Date(Math.round((Math.floor(v)-25569)*864e5)); return d.toISOString().slice(0,10); }

@@ -1657,7 +1657,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V309";
+const APP_VERSION = "V310";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -2672,6 +2672,21 @@ function renderPresuComparar(pre, mopts, MES){
     gAnt=k; const oc=agr!=="no"&&cerr[agr+"|"+k];
     return h+`<tr data-o="${n}"${oc?' class="pr-oc"':""}><td style="text-align:left">${esc(o.ca)}<span class="sub2">${esc(agr==="cp"?(o.gr||""):(o.cp||""))}</span></td><td class="num">${o.bud?p2(o.bud,o.budA):'<span class="zero">–</span>'}</td>${o.prev?_prDet(n,"p",o.prev,o.prevA).replace('class="pr-det"','class="num pr-det pr-prev"'):'<td class="num pr-prev"><span class="zero">–</span></td>'}${o.real?_prDet(n,"r",o.real,o.realA).replace('class="pr-det"','class="num pr-det"'):'<td class="num"><span class="zero">–</span></td>'}${dif(o.bud,o.real,o.budA,o.realA)}</tr>`; }).join("");
   const sobre=lista.filter(o=>o.real-o.bud>0.5).length;
+  // V310: ¿Quién pagó lo gastado? (de los mismos pagos de la tabla; informativo, no se suma de nuevo)
+  const egById=new Map((STATE.egresos||[]).map(e=>[e._id,e]));
+  const quien=dets=>{ const m={}; dets.forEach(x=>{ const e=x&&x._id&&egById.get(x._id), so=e?egSocioDe(e):""; if(!so) return;
+    const q=m[so]||(m[so]={v:0,a:0,det:[]}); q.v+=+x.imp||0; q.a+=+x.alt||0; q.det.push(x); }); return m; };
+  const QN=quien(lista.flatMap(o=>o.det||[])), QP=quien(lista.flatMap(o=>o.detP||[]));
+  const socs=[...new Set(Object.keys(QN).concat(Object.keys(QP)))].sort((a,b)=>a.localeCompare(b));
+  const sN=socs.reduce((a,k)=>a+((QN[k]||{}).v||0),0), sNA=socs.reduce((a,k)=>a+((QN[k]||{}).a||0),0), sP=socs.reduce((a,k)=>a+((QP[k]||{}).v||0),0), sPA=socs.reduce((a,k)=>a+((QP[k]||{}).a||0),0);
+  const pct=(v,t)=>t?Math.round(v/t*100)+"%":"–";
+  const celQ=(Q,k,i)=>{ const q=Q[k]; return q&&q.v?`<td class="num pr-soc${i==="p"?" pr-prev":""}" data-s="${esc(k)}" data-i="${i}" title="Ver los pagos" style="cursor:pointer;text-decoration:underline dotted">${p2(q.v,q.a)}</td>`:`<td class="num${i==="p"?" pr-prev":""}"><span class="zero">–</span></td>`; };
+  const quienHTML=`<div class="card"><div class="head"><h3>¿Quién pagó lo gastado?</h3><span class="mini">Ya está dentro de «Gastado»: <b>no se suma de nuevo</b>. Lo que pagó un socio se le debe devolver.</span></div>
+    <div class="tbl-scroll"><table class="pr-tbl no-gs"><thead><tr><th style="text-align:left">Pagó</th><th>Gastado ${nomP}</th><th>Gastado ${MES[tMi]}</th><th>% del gastado de ${MES[tMi]}</th></tr></thead><tbody>
+    ${socs.map(k=>`<tr><td style="text-align:left"><b>${esc(k)}</b><span class="sub2">socio · por devolver</span></td>${celQ(QP,k,"p")}${celQ(QN,k,"r")}<td class="num">${pct((QN[k]||{}).v||0,tr)}</td></tr>`).join("")}
+    <tr><td style="text-align:left"><b>PE$O</b><span class="sub2">cuentas de la empresa</span></td><td class="num pr-prev">${p2(tp-sP,tpA-sPA)}</td><td class="num">${p2(tr-sN,trA-sNA)}</td><td class="num">${pct(tr-sN,tr)}</td></tr>
+    </tbody><tfoot><tr><td style="text-align:left"><b>Total gastado</b></td><td class="num pr-prev"><b>${p2(tp,tpA)}</b></td><td class="num"><b>${p2(tr,trA)}</b></td><td class="num"><b>100%</b></td></tr></tfoot></table></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" id="prVerRend">Ver lo que se debe a cada socio (Socios y Capital ▸ Rendiciones) ›</button></div></div>`;
   app.innerHTML=(pre||"")+segP+`
     <div class="toolbar-row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
       <label class="mini" style="display:flex;gap:8px;align-items:center">Presupuesto guardado <span class="select-wrap"><select id="prCmpMes">${meses.map(m=>{ const [y,mm]=m.split("-").map(Number); return `<option value="${m}"${m===STATE.presuCmp?" selected":""}>${MES[mm-1]} ${y}</option>`; }).join("")}</select></span></label>
@@ -2686,10 +2701,13 @@ function renderPresuComparar(pre, mopts, MES){
     </div>
     <div class="card"><div class="head"><h3>Presupuesto vs gastado · ${MES[tMi]} ${ty}</h3><span class="mini">${CUR} · ${STATE.resBase==="caja"?"lo gastado es lo pagado en el mes":"lo gastado es lo que corresponde al mes (pagado)"}</span></div>
       <div class="tbl-scroll sticky-head"><table class="pr-tbl gs-si"><thead><tr><th style="text-align:left">Cuenta</th><th>Presupuesto</th><th title="Lo gastado el mes anterior, para comparar">Gastado ${nomP}</th><th>Gastado ${MES[tMi]}</th><th>Diferencia</th><th>% usado</th></tr></thead>
-      <tbody>${filas}</tbody><tfoot><tr><td style="text-align:left"><b>Total</b></td><td class="num"><b>${p2(tb,tbA)}</b></td><td class="num pr-prev"><b>${p2(tp,tpA)}</b></td><td class="num"><b>${p2(tr,trA)}</b></td>${dif(tb,tr,tbA,trA)}</tr></tfoot></table></div></div>`;
+      <tbody>${filas}</tbody><tfoot><tr><td style="text-align:left"><b>Total</b></td><td class="num"><b>${p2(tb,tbA)}</b></td><td class="num pr-prev"><b>${p2(tp,tpA)}</b></td><td class="num"><b>${p2(tr,trA)}</b></td>${dif(tb,tr,tbA,trA)}</tr></tfoot></table></div></div>${quienHTML}`;
   presuWireModo();
   $("#prCmpMes").addEventListener("change",ev=>{ STATE.presuCmp=ev.target.value; render(); });
   document.querySelectorAll("#prAgr button").forEach(b=>b.addEventListener("click",()=>{ STATE.presuAgr=b.dataset.a; render(); }));
+  document.querySelectorAll("td.pr-soc").forEach(td=>td.addEventListener("click",()=>{ const k=td.dataset.s, p=td.dataset.i==="p";
+    const q=(p?QP:QN)[k]; if(q) presuDetalle("Pagado por "+k+" · "+(p?MES[pMi]+" "+py:MES[tMi]+" "+ty),q.det); }));
+  { const vr=$("#prVerRend"); if(vr) vr.addEventListener("click",()=>{ STATE.socioTab="rendiciones"; const nb=document.querySelector('#sidenav button[data-s="socios"]'); if(nb) nb.click(); else { STATE.section="socios"; render(); } }); }
   document.querySelectorAll("tr.pr-grp[data-g]").forEach(tr=>tr.addEventListener("click",()=>{ const k=agr+"|"+tr.dataset.g; cerr[k]=!cerr[k]; render(); }));
   { const ct=$("#prCerrTodo"), at=$("#prAbrTodo");
     if(ct) ct.addEventListener("click",()=>{ Object.keys(sumG).forEach(k=>cerr[agr+"|"+k]=true); render(); });

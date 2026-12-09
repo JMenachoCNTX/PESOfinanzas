@@ -1657,7 +1657,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V310";
+const APP_VERSION = "V311";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -2023,7 +2023,7 @@ function pnlRows(allYears){
     if(!esEgreso) return; const usd=Math.abs(v); if(!usd) return;
     const d=bDate?_fd(r[bDate]):null; let g=(d&&!isNaN(d))?d.getFullYear():null; let m=(d&&!isNaN(d))?MONTHS[d.getMonth()]:null;
     if(!_dist&&_rhPer.has(r)){ const pr=_rhPer.get(r); g=+pr.slice(0,4); m=MONTHS[+pr.slice(5,7)-1]; }
-    if(!yOk(g)&&!_dist) return; const iso=bDate?gdUS(r[bDate]).iso:null; _det={fecha:iso,ben:"BitGo",con:(bCon2&&r[bCon2])||(bCon&&r[bCon])||"",tipo:"BitGo",fuente:"BitGo",hu:r._hu};
+    if(!yOk(g)&&!_dist) return; const iso=bDate?gdUS(r[bDate]).iso:null; _det={fecha:iso,ben:"BitGo",con:(bCon2&&r[bCon2])||(bCon&&r[bCon])||"",tipo:r._cat?"BitGo - Wallet "+r._cat:"BitGo",fuente:"BitGo",hu:r._hu};
     let cu=bCu&&r[bCu], gr=bGr&&r[bGr], sg=bSg&&r[bSg], cp=bCP&&r[bCP], ca=bCA&&r[bCA];
     if(!_cH){ const a=ancGeneric(resolveBitgo(r,bCont,v,(bCon2&&r[bCon2]), ca), {kcuenta:cu,grupoc:gr,ksubgrupo:sg,cp:cp}); cu=a.kcuenta; gr=a.grupoc; sg=a.ksubgrupo; cp=a.cp; ca=a.ca; }
     if(S(cu)&&S(gr)&&S(sg)&&S(cp)&&S(ca)){ add(cu,gr,sg,cp,ca, usd, bobOf(usd,iso), m, g, "BitGo"); }
@@ -2672,19 +2672,31 @@ function renderPresuComparar(pre, mopts, MES){
     gAnt=k; const oc=agr!=="no"&&cerr[agr+"|"+k];
     return h+`<tr data-o="${n}"${oc?' class="pr-oc"':""}><td style="text-align:left">${esc(o.ca)}<span class="sub2">${esc(agr==="cp"?(o.gr||""):(o.cp||""))}</span></td><td class="num">${o.bud?p2(o.bud,o.budA):'<span class="zero">–</span>'}</td>${o.prev?_prDet(n,"p",o.prev,o.prevA).replace('class="pr-det"','class="num pr-det pr-prev"'):'<td class="num pr-prev"><span class="zero">–</span></td>'}${o.real?_prDet(n,"r",o.real,o.realA).replace('class="pr-det"','class="num pr-det"'):'<td class="num"><span class="zero">–</span></td>'}${dif(o.bud,o.real,o.budA,o.realA)}</tr>`; }).join("");
   const sobre=lista.filter(o=>o.real-o.bud>0.5).length;
-  // V310: ¿Quién pagó lo gastado? (de los mismos pagos de la tabla; informativo, no se suma de nuevo)
+  // V311: ¿Quién pagó lo gastado? — por quién (socio o PE$O) y, dentro, por cuenta de pago (CIDRE, wallets de BitGo, Mercury, TC…).
+  // Sale de los mismos pagos de la tabla; es informativo y no se suma de nuevo.
   const egById=new Map((STATE.egresos||[]).map(e=>[e._id,e]));
-  const quien=dets=>{ const m={}; dets.forEach(x=>{ const e=x&&x._id&&egById.get(x._id), so=e?egSocioDe(e):""; if(!so) return;
-    const q=m[so]||(m[so]={v:0,a:0,det:[]}); q.v+=+x.imp||0; q.a+=+x.alt||0; q.det.push(x); }); return m; };
-  const QN=quien(lista.flatMap(o=>o.det||[])), QP=quien(lista.flatMap(o=>o.detP||[]));
-  const socs=[...new Set(Object.keys(QN).concat(Object.keys(QP)))].sort((a,b)=>a.localeCompare(b));
-  const sN=socs.reduce((a,k)=>a+((QN[k]||{}).v||0),0), sNA=socs.reduce((a,k)=>a+((QN[k]||{}).a||0),0), sP=socs.reduce((a,k)=>a+((QP[k]||{}).v||0),0), sPA=socs.reduce((a,k)=>a+((QP[k]||{}).a||0),0);
-  const pct=(v,t)=>t?Math.round(v/t*100)+"%":"–";
-  const celQ=(Q,k,i)=>{ const q=Q[k]; return q&&q.v?`<td class="num pr-soc${i==="p"?" pr-prev":""}" data-s="${esc(k)}" data-i="${i}" title="Ver los pagos" style="cursor:pointer;text-decoration:underline dotted">${p2(q.v,q.a)}</td>`:`<td class="num${i==="p"?" pr-prev":""}"><span class="zero">–</span></td>`; };
-  const quienHTML=`<div class="card"><div class="head"><h3>¿Quién pagó lo gastado?</h3><span class="mini">Ya está dentro de «Gastado»: <b>no se suma de nuevo</b>. Lo que pagó un socio se le debe devolver.</span></div>
-    <div class="tbl-scroll"><table class="pr-tbl no-gs"><thead><tr><th style="text-align:left">Pagó</th><th>Gastado ${nomP}</th><th>Gastado ${MES[tMi]}</th><th>% del gastado de ${MES[tMi]}</th></tr></thead><tbody>
-    ${socs.map(k=>`<tr><td style="text-align:left"><b>${esc(k)}</b><span class="sub2">socio · por devolver</span></td>${celQ(QP,k,"p")}${celQ(QN,k,"r")}<td class="num">${pct((QN[k]||{}).v||0,tr)}</td></tr>`).join("")}
-    <tr><td style="text-align:left"><b>PE$O</b><span class="sub2">cuentas de la empresa</span></td><td class="num pr-prev">${p2(tp-sP,tpA-sPA)}</td><td class="num">${p2(tr-sN,trA-sNA)}</td><td class="num">${pct(tr-sN,tr)}</td></tr>
+  const QW={}; // quien -> {cuentas:{cta:{n:{v,a,det},p:{v,a,det}}}, n:{v,a,det}, p:{v,a,det}}
+  const z=()=>({v:0,a:0,det:[]}), sumar=(o,x)=>{ o.v+=+x.imp||0; o.a+=+x.alt||0; o.det.push(x); };
+  const meter=(dets,lado)=>dets.forEach(x=>{ if(!x) return; const e=x._id&&egById.get(x._id), so=e?egSocioDe(e):"";
+    const w=so||"PE$O", cta=String((e?e.tipo:x.tipo)||"").trim()||"(sin cuenta de pago)";
+    const W=QW[w]||(QW[w]={cuentas:{},n:z(),p:z()}), C=W.cuentas[cta]||(W.cuentas[cta]={n:z(),p:z()});
+    sumar(W[lado],x); sumar(C[lado],x); });
+  meter(lista.flatMap(o=>o.det||[]),"n"); meter(lista.flatMap(o=>o.detP||[]),"p");
+  const quienes=Object.keys(QW).sort((a,b)=>(a==="PE$O")-(b==="PE$O")||a.localeCompare(b));
+  const pct=(v,t)=>t?Math.round(v/t*100)+"%":"–", QREF=[];
+  const celQ=(o,i,b)=>{ if(!o||Math.abs(o.v)<0.005) return `<td class="num${i==="p"?" pr-prev":""}"><span class="zero">–</span></td>`;
+    QREF.push(o); return `<td class="num pr-soc${i==="p"?" pr-prev":""}" data-q="${QREF.length-1}" title="Ver los pagos" style="cursor:pointer;text-decoration:underline dotted">${b?"<b>":""}${p2(o.v,o.a)}${b?"</b>":""}</td>`; };
+  const ttN=quienes.reduce((a,k)=>a+QW[k].n.v,0), ttP=quienes.reduce((a,k)=>a+QW[k].p.v,0);
+  const quienFilas=quienes.map(k=>{ const W=QW[k], soc=k!=="PE$O";
+    const ctas=Object.keys(W.cuentas).sort((a,b)=>W.cuentas[b].n.v-W.cuentas[a].n.v||W.cuentas[b].p.v-W.cuentas[a].p.v);
+    return `<tr class="pr-grp pr-grp-t"><td style="text-align:left"><b>${esc(k)}</b> <span class="mini">${soc?"socio · se le devuelve":"cuentas de la empresa"}</span></td>${celQ(W.p,"p",1)}${celQ(W.n,"r",1)}<td class="num"><b>${pct(W.n.v,tr)}</b></td></tr>`
+      + ctas.map(c=>{ const C=W.cuentas[c]; return `<tr><td style="text-align:left;padding-left:26px">${esc(c)}</td>${celQ(C.p,"p")}${celQ(C.n,"r")}<td class="num">${pct(C.n.v,tr)}</td></tr>`; }).join(""); }).join("");
+  // si algo de la tabla no trae su pago (no debería), se muestra aparte para que cuadre
+  const restoN=tr-ttN, restoP=tp-ttP;
+  const restoFila=(Math.abs(restoN)>0.5||Math.abs(restoP)>0.5)?`<tr><td style="text-align:left"><i>Sin detalle de pago</i></td><td class="num pr-prev">${p2(restoP,0)}</td><td class="num">${p2(restoN,0)}</td><td class="num">${pct(restoN,tr)}</td></tr>`:"";
+  const quienHTML=`<div class="card"><div class="head"><h3>¿Quién pagó lo gastado?</h3><span class="mini">Ya está dentro de «Gastado»: <b>no se suma de nuevo</b>. Lo que pagó un socio se le debe devolver. Clic en un monto = ver los pagos.</span></div>
+    <div class="tbl-scroll"><table class="pr-tbl no-gs"><thead><tr><th style="text-align:left">Pagó · cuenta de pago</th><th>Gastado ${nomP}</th><th>Gastado ${MES[tMi]}</th><th>% del gastado de ${MES[tMi]}</th></tr></thead><tbody>
+    ${quienFilas}${restoFila}
     </tbody><tfoot><tr><td style="text-align:left"><b>Total gastado</b></td><td class="num pr-prev"><b>${p2(tp,tpA)}</b></td><td class="num"><b>${p2(tr,trA)}</b></td><td class="num"><b>100%</b></td></tr></tfoot></table></div>
     <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" id="prVerRend">Ver lo que se debe a cada socio (Socios y Capital ▸ Rendiciones) ›</button></div></div>`;
   app.innerHTML=(pre||"")+segP+`
@@ -2705,8 +2717,10 @@ function renderPresuComparar(pre, mopts, MES){
   presuWireModo();
   $("#prCmpMes").addEventListener("change",ev=>{ STATE.presuCmp=ev.target.value; render(); });
   document.querySelectorAll("#prAgr button").forEach(b=>b.addEventListener("click",()=>{ STATE.presuAgr=b.dataset.a; render(); }));
-  document.querySelectorAll("td.pr-soc").forEach(td=>td.addEventListener("click",()=>{ const k=td.dataset.s, p=td.dataset.i==="p";
-    const q=(p?QP:QN)[k]; if(q) presuDetalle("Pagado por "+k+" · "+(p?MES[pMi]+" "+py:MES[tMi]+" "+ty),q.det); }));
+  document.querySelectorAll("td.pr-soc").forEach(td=>td.addEventListener("click",()=>{ const o=QREF[+td.dataset.q]; if(!o) return;
+    const tr0=td.closest("tr"), nom=(tr0.querySelector("td b")||tr0.cells[0]).textContent.trim();
+    let quien=nom; if(!tr0.classList.contains("pr-grp")){ let t=tr0.previousElementSibling; while(t&&!t.classList.contains("pr-grp")) t=t.previousElementSibling; if(t) quien=t.querySelector("b").textContent.trim()+" · "+tr0.cells[0].textContent.trim(); }
+    presuDetalle("Pagado por "+quien+" · "+(td.classList.contains("pr-prev")?MES[pMi]+" "+py:MES[tMi]+" "+ty),o.det); }));
   { const vr=$("#prVerRend"); if(vr) vr.addEventListener("click",()=>{ STATE.socioTab="rendiciones"; const nb=document.querySelector('#sidenav button[data-s="socios"]'); if(nb) nb.click(); else { STATE.section="socios"; render(); } }); }
   document.querySelectorAll("tr.pr-grp[data-g]").forEach(tr=>tr.addEventListener("click",()=>{ const k=agr+"|"+tr.dataset.g; cerr[k]=!cerr[k]; render(); }));
   { const ct=$("#prCerrTodo"), at=$("#prAbrTodo");

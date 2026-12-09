@@ -1653,7 +1653,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V306";
+const APP_VERSION = "V307";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -2671,7 +2671,7 @@ function renderPresuComparar(pre, mopts, MES){
       ${kpi("Cuentas pasadas",String(sobre),"gastaron más de lo presupuestado","#8EB69B","!")}
     </div>
     <div class="card"><div class="head"><h3>Presupuesto vs gastado · ${MES[tMi]} ${ty}</h3><span class="mini">${CUR} · ${STATE.resBase==="caja"?"lo gastado es lo pagado en el mes":"lo gastado es lo que corresponde al mes (pagado)"}</span></div>
-      <div class="tbl-scroll sticky-head"><table class="pr-tbl"><thead><tr><th style="text-align:left">Cuenta</th><th>Presupuesto</th><th title="Lo gastado el mes anterior, para comparar">Gastado ${nomP}</th><th>Gastado ${MES[tMi]}</th><th>Diferencia</th><th>% usado</th></tr></thead>
+      <div class="tbl-scroll sticky-head"><table class="pr-tbl gs-si"><thead><tr><th style="text-align:left">Cuenta</th><th>Presupuesto</th><th title="Lo gastado el mes anterior, para comparar">Gastado ${nomP}</th><th>Gastado ${MES[tMi]}</th><th>Diferencia</th><th>% usado</th></tr></thead>
       <tbody>${filas}</tbody><tfoot><tr><td style="text-align:left"><b>Total</b></td><td class="num"><b>${p2(tb,tbA)}</b></td><td class="num pr-prev"><b>${p2(tp,tpA)}</b></td><td class="num"><b>${p2(tr,trA)}</b></td>${dif(tb,tr,tbA,trA)}</tr></tfoot></table></div></div>`;
   presuWireModo();
   $("#prCmpMes").addEventListener("change",ev=>{ STATE.presuCmp=ev.target.value; render(); });
@@ -12017,12 +12017,14 @@ const GS_NO=".res-mes,.res-cascada,.rep-tbl,.piv-tbl,.matrix-tbl,.pr-tbl,.cmp-tb
 function gsHead(t){ const h=t.tHead; return (h&&h.rows.length===1)?[...h.rows[0].cells]:[]; }
 function gsCelda(td){ if(!td) return ""; const se=td.querySelector("select"); if(se) return String((se.options[se.selectedIndex]||{}).text||"").trim();
   const i=td.querySelector("input:not([type=checkbox]):not([type=radio]),textarea"); if(i) return String(i.value||"").trim();
-  return String(td.textContent||"").replace(/\s+/g," ").trim(); }
+  // V307: sin el texto secundario (cuenta principal debajo del nombre, monto en Bs debajo del monto en $)
+  let el=td; if(td.querySelector(".sub2,.alt-m")){ el=td.cloneNode(true); el.querySelectorAll(".sub2,.alt-m").forEach(x=>x.remove()); }
+  const tx=String(el.textContent||"").replace(/\s+/g," ").trim(); return /^[–—-]$/.test(tx)?"":tx; }
 function gsFilas(t){ const n=gsHead(t).length, tb=t.tBodies[0]; return tb?[...tb.rows].filter(r=>r.cells.length===n&&!r.classList.contains("tr-total")):[]; }
 function gsPasa(t,r,excepto){ const F=t._gs.f; return Object.keys(F).every(ci=>+ci===excepto||F[ci].has(gsCelda(r.cells[ci]))); }
 function gsPreparar(t){
   t.setAttribute("data-gs","1");
-  if(t.closest(".tbl-block,.pm-wrap")||t.matches(GS_NO)) return;
+  if(t.closest(".tbl-block,.pm-wrap")||(t.matches(GS_NO)&&!t.matches(".gs-si"))) return;   // V307: .gs-si = sí ordenar/filtrar
   const H=gsHead(t); if(!H.length||H.some(th=>th.colSpan>1)) return;
   let n=0; H.forEach((th,i)=>{ if(th.querySelector(".hf-btn,input,select")||!th.textContent.trim()) return; n++;
     th.insertAdjacentHTML("beforeend",`<span class="hf-btn gs-btn" data-ci="${i}" title="Ordenar y filtrar">${HF_SVG}</span>`); });
@@ -12033,7 +12035,14 @@ function gsPreparar(t){
 function gsAplicar(t){
   const G=t._gs, tb=t.tBodies[0]; if(!G||!tb) return;
   const R=gsFilas(t); R.forEach(r=>r.classList.toggle("gs-oculta",!gsPasa(t,r,-1)));
-  if(G.s){ const ord=gsOrdenar(R,r=>gsCelda(r.cells[G.s.ci]),G.s.dir), set=new Set(R);
+  // V307: con orden o filtro activo, los títulos de grupo (filas de una sola celda) se esconden: ya no corresponden
+  { const set=new Set(R), act=!!G.s||Object.keys(G.f).length>0; [...tb.rows].forEach(r=>{ if(!set.has(r)&&!r.classList.contains("tr-total")) r.classList.toggle("gs-oculta",act); }); }
+  // al quitar el orden, las filas vuelven a su lugar original
+  [...tb.rows].forEach((r,i)=>{ if(r._gsI==null) r._gsI=i; });
+  if(!G.s&&t._gsMov){ [...tb.rows].sort((a,b)=>a._gsI-b._gsI).forEach(r=>tb.appendChild(r)); t._gsMov=false; }
+  if(G.s) t._gsMov=true;
+  // ▲ / ▼ delante de un monto (más o menos que lo presupuestado) cuentan como + / −
+  if(G.s){ const ord=gsOrdenar(R,r=>gsCelda(r.cells[G.s.ci]).replace(/^▼\s*\$?/,"-").replace(/^▲\s*/,""),G.s.dir), set=new Set(R);
     const otras=[...tb.rows].filter(r=>!set.has(r)); ord.concat(otras).forEach(r=>tb.appendChild(r)); }
   gsHead(t).forEach((th,i)=>{ const b=th.querySelector(".gs-btn"); if(b) b.classList.toggle("on",!!G.f[i]);
     let a=th.querySelector(".gs-arw"); const on=G.s&&G.s.ci===i;

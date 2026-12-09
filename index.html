@@ -1630,7 +1630,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V299";
+const APP_VERSION = "V300";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -8917,7 +8917,10 @@ function pesocardPdfImportar(file){
     if(!L.some(l=>/pesocard/i.test(l))){ alert("Este PDF no parece un extracto de PesoCard."); return; }
     const r=pesocardPdfMovs(L);
     if(!r.movs.length){ alert("No encontré movimientos en el PDF."); return; }
-    tarjetaRevisar(r.movs, file.name, {titulo:"Importar extracto PesoCard (PDF)", tipoCol:"Categoría",
+    // V300: últimos 4 dígitos de la tarjeta («PesoCard •••• 3079»); van en el comentario de cada gasto
+    const dg=(L.join(" ").match(/PesoCard[\s•·*.]*?(\d{4})\b/i)||(file.name.match(/pesocard[-_ ]?(\d{4})/i))||[])[1]||"";
+    if(dg) r.movs.forEach(m=>{ m.tar="PesoCard "+dg; });
+    tarjetaRevisar(r.movs, file.name, {titulo:"Importar extracto PesoCard"+(dg?" •••• "+dg:"")+" (PDF)", tipoCol:"Categoría",
       intro:r.rech?`Se omitieron ${r.rech} intentos rechazados por «Saldo insuficiente» (no se cobraron).`:""});
   };
   rd.readAsArrayBuffer(file);

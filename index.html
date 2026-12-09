@@ -1652,7 +1652,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V303";
+const APP_VERSION = "V304";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -5578,7 +5578,7 @@ function renderInversiones(){
    ej. con su tarjeta "TC Alejo"). Es plata que el socio puso por PE$O: se compara con Préstamos y Devoluciones. */
 /* V242: lo pagado desde una cuenta de la empresa (CIDRE, Altitude, BitGo) no es gasto de un socio aunque lo haya ejecutado él:
    así Egresos de socios cuadra con Rendiciones y con Pagos Externos. */
-function egSocioDe(e){ const p=String(e.pagadopor||"").trim(); if(!p || /pe\$?s?o\b|s\.?r\.?l|llc/i.test(p)) return ""; const t=String(e.tipo||""); if(esCuentaCidre(t)||/altitude|bitgo/i.test(t)) return ""; return p; }
+function egSocioDe(e){ const p=String(e.pagadopor||"").trim(); if(!p || /pe\$?s?o\b|s\.?r\.?l|llc/i.test(p)) return ""; const t=String(e.tipo||""); if(esCuentaCidre(t)||/altitude|bitgo|peso ?card/i.test(t)) return ""; return p; }
 // V242: las devoluciones en bolivianos se pasan a dólares al TC de su fecha (antes se sumaban como si fueran dólares)
 function devUSD(r){ const v=+r.importe||0; if(!/bob|boliv|^bs/i.test(String(r.moneda||""))) return v; const t=tcRateFor(r.fecha)||RATE; return t?v/t:0; }
 function renderEgresosSocios(){
@@ -8838,6 +8838,10 @@ function bitgoImportarArchivo(file){
    («Consumo a clasificar») y los pendientes. Se revisa en una lista y se guardan todos juntos. */
 const TJ_MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const TJ_PERSONAL=/consumo a clasificar|personal/i;
+/* V304: tarjetas PesoCard de la EMPRESA (se recargan con dinero de PE$O): sus gastos no son de un socio
+   y no van a Socios y Capital. «antes» = cuenta donde se registraban antes (para no duplicar y poder pasarlos). */
+const TJ_EMPRESA={"3079":{cuenta:"TC Peso Card 3079",por:"PE$O",antes:"TC Alejo"}};
+const tjDigDe=e=>(String((e&&e.coment)||"").match(/(?:···|PesoCard\s*(?:••••\s*)?)(\d{4})/)||[])[1]||"";
 // V301: comercios de consumo personal (no son gastos de la empresa): salen sin marcar
 const TJ_PERSONAL_PROV=/pedidos ?ya|apple\.com\/ ?bill|netflix|playstation|spotify|disney|audible|amazon prime|prime video|hbo|youtube premium|\bsteam\b|xbox|crunchyroll|paramount/i;
 function _tjNorm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,""); }
@@ -8982,11 +8986,18 @@ function tarjetaImportarArchivo(file){
 }
 function tarjetaRevisar(movs, nombreArchivo, opts){
   poblarDatalists(); opts=opts||{};
-  const st={cuenta:opts.cuenta||(/jp|velasco/i.test(nombreArchivo)?"TC JP Velasco":"TC Alejo"), por:opts.por||(/jp|velasco/i.test(nombreArchivo)?"JP Velasco":"Alejo T."), mes:"__all"};
+  // V304: últimos 4 dígitos de la tarjeta (del extracto o del nombre del archivo) → tarjeta de la empresa o de un socio
+  const dig=((String((movs.find(m=>/\d{4}/.test(m.tar||""))||{}).tar||"").match(/(\d{4})/))||(String(nombreArchivo).match(/(?:pesocard|tarjeta)[-_ ]?(\d{4})/i))||[])[1]||"";
+  const emp=TJ_EMPRESA[dig]||null;
+  const st={cuenta:opts.cuenta||(emp?emp.cuenta:/jp|velasco/i.test(nombreArchivo)?"TC JP Velasco":"TC Alejo"), por:opts.por||(emp?emp.por:/jp|velasco/i.test(nombreArchivo)?"JP Velasco":"Alejo T."), mes:"__all"};
   const dms=s=>new Date(s+"T12:00").getTime();
   // Marca cuáles ya están en Egresos (cada egreso se usa una sola vez)
   function marcar(){
-    const usados=new Set(), E=(STATE.egresos||[]).filter(e=>String(e.tipo||"").trim()===st.cuenta);
+    // V304: si el gasto dice de qué tarjeta es («Tarjeta ···3079»), solo se compara con esa tarjeta; si no, con la cuenta elegida
+    // (y, en la tarjeta de la empresa, también con la cuenta donde se registraba antes). Primero los que traen la misma tarjeta.
+    const ctas=[st.cuenta].concat(emp&&st.cuenta===emp.cuenta?[emp.antes]:[]);
+    const usados=new Set(), E=(STATE.egresos||[]).filter(e=>{ const d=tjDigDe(e); if(dig&&d) return d===dig; return ctas.indexOf(String(e.tipo||"").trim())>=0; })
+      .sort((a,b)=>(tjDigDe(b)===dig)-(tjDigDe(a)===dig));
     movs.forEach(m=>{ m.ya=null; if(m.nota) return;
       if(m.tx){ const k=(STATE.egresos||[]).find(e=>String(e.coment||"").indexOf("tx "+m.tx.slice(0,8))>=0); if(k){ m.ya=k; return; } }
       const i=E.findIndex((e,k)=>!usados.has(k)&&Math.abs((+e.impOrig||+e.imp||0)-m.usd)<=0.05&&Math.abs(dms(String(e.fecha).slice(0,10))-dms(m.f))<=4*864e5);
@@ -9011,16 +9022,20 @@ function tarjetaRevisar(movs, nombreArchivo, opts){
       <div><label>Mes</label><select id="tjMes"><option value="__all">Todos los meses</option>${meses.map(m=>`<option value="${m}">${TJ_MESES[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join("")}</select></div>
     </div>
     <div class="toolbar" style="align-items:center;margin-bottom:8px"><span id="tjRes" style="font-weight:600"></span><div class="spacer"></div>
-      <button class="btn" id="tjNada">Desmarcar todo</button><button class="btn primary" id="tjGuardar">Guardar marcados en Egresos</button></div>
+      <button class="btn" id="tjMover" hidden></button><button class="btn" id="tjNada">Desmarcar todo</button><button class="btn primary" id="tjGuardar">Guardar marcados en Egresos</button></div>
     <div class="tbl-scroll" style="max-height:58vh"><table class="tbl"><thead><tr><th></th><th>Fecha</th><th>Proveedor</th><th>${opts.tipoCol||"Tipo (Excel)"}</th><th class="num">USD</th><th>Original</th><th>Cuenta analítica</th><th>Situación</th></tr></thead><tbody id="tjBody"></tbody></table></div>`,1100);
   const body=ov.querySelector("#tjBody");
   const vis=()=>movs.filter(m=>st.mes==="__all"||m.f.startsWith(st.mes));
+  const aMover=()=>emp&&st.cuenta===emp.cuenta?movs.filter(m=>m.ya&&String(m.ya.tipo||"").trim()!==st.cuenta):[];
   function resumen(){ const s=movs.filter(m=>m.sel), t=s.reduce((a,m)=>a+m.usd,0);
+    { const mv=aMover(), bm=ov.querySelector("#tjMover"); bm.hidden=!mv.length;
+      bm.textContent=`↪ Pasar ${mv.length} ya registrados a «${st.cuenta}»`;
+      bm.title=`Estos gastos ya están en Egresos, pero con la cuenta de otra tarjeta (${[...new Set(mv.map(m=>m.ya.tipo))].join(", ")}). Al pasarlos quedan como gastos de PE$O y salen de Socios y Capital.`; }
     const pp=movs.filter(m=>m.personal&&!m.ya&&!m.sel), tp=pp.reduce((a,m)=>a+m.usd,0);
     ov.querySelector("#tjRes").textContent=`${s.length} marcados · $${f2(t)}`+(pp.length?` · ${pp.length} personales sin marcar ($${f2(tp)})`:""); ov.querySelector("#tjGuardar").disabled=!s.length; }
   function pintar(){
     body.innerHTML=vis().map(m=>{ const i=movs.indexOf(m);
-      const sit=m.nota?`<span class="tag">${esc(m.nota)}</span>`:m.ya?`<span class="tag">Ya registrado (${esc(String(m.ya.fecha).slice(0,10).split("-").reverse().join("/"))})</span>`
+      const sit=m.nota?`<span class="tag">${esc(m.nota)}</span>`:m.ya?`<span class="tag">Ya registrado (${esc(String(m.ya.fecha).slice(0,10).split("-").reverse().join("/"))})${String(m.ya.tipo||"").trim()!==st.cuenta?` · en ${esc(m.ya.tipo||"(sin cuenta)")}`:""}</span>`
         :m.personal?`<span class="tag" style="color:var(--error)">Personal</span>`
         :m.pend?`<span class="tag">Pendiente</span>`:m.aviso?`<span class="tag">${esc(m.aviso)}</span>`:`<span class="tag" style="color:var(--brand);font-weight:700">Nuevo</span>`;
       const orig=m.mon&&m.mon!=="USD"&&m.orig?`${f2(m.orig)} ${esc(m.mon)}`:"";
@@ -9032,7 +9047,23 @@ function tarjetaRevisar(movs, nombreArchivo, opts){
     body.querySelectorAll(".tjCC").forEach(x=>x.addEventListener("change",()=>{ movs[+x.dataset.i].cc=x.value.trim(); }));
     resumen();
   }
-  ov.querySelector("#tjCuenta").addEventListener("change",e=>{ st.cuenta=e.target.value; marcar(); pintar(); });
+  ov.querySelector("#tjCuenta").addEventListener("change",e=>{ st.cuenta=e.target.value;
+    // V304: tarjeta de la empresa → pagado por PE$O; si se vuelve a una tarjeta de socio, se sugiere el socio
+    const em=Object.values(TJ_EMPRESA).find(x=>x.cuenta===st.cuenta), pi=ov.querySelector("#tjPor");
+    if(em) st.por=em.por; else if(Object.values(TJ_EMPRESA).some(x=>x.por===st.por)) st.por=/jp|velasco/i.test(st.cuenta)?"JP Velasco":"Alejo T.";
+    pi.value=st.por; marcar(); pintar(); });
+  ov.querySelector("#tjMover").addEventListener("click",async()=>{
+    const mv=aMover(); if(!mv.length) return;
+    if(!STATE.egFB){ alert("Para pasar gastos de cuenta, Egresos debe estar en Firebase."); return; }
+    const tot=mv.reduce((a,m)=>a+m.usd,0);
+    if(!confirm(`Se cambiarán ${mv.length} gastos que ya están en Egresos ($${f2(tot)}):\n\n• Cuenta de pago: «${st.cuenta}»\n• Pagado por: «${st.por}»\n\nAsí dejan de contarse como gastos de un socio en Socios y Capital. Se puede volver atrás editando cada gasto.\n\n¿Continuar?`)) return;
+    const bm=ov.querySelector("#tjMover"); bm.disabled=true; bm.textContent="Pasando…"; ov._msg("");
+    try{ const filas=mv.filter(m=>m.ya&&m.ya._raw).map(m=>{ const r=Object.assign({},m.ya._raw,{tipodepago:st.cuenta,pagadopor:st.por});
+        if(dig&&!tjDigDe(m.ya)) r.comentarios=["Tarjeta PesoCard "+dig,r.comentarios].filter(Boolean).join(" · "); return r; });
+      await NMFB.egGuardar(filas); await egresosRefrescar();
+      ov._msg(`Listo ✓ ${filas.length} gastos pasados a «${st.cuenta}».`,true); marcar(); pintar();
+    }catch(e){ ov._msg("No se pudo cambiar: "+((e&&e.message)||e)); }
+    bm.disabled=false; resumen(); });
   ov.querySelector("#tjPor").addEventListener("change",e=>{ st.por=e.target.value.trim(); });
   ov.querySelector("#tjMes").addEventListener("change",e=>{ st.mes=e.target.value; pintar(); });
   ov.querySelector("#tjNada").addEventListener("click",()=>{ vis().forEach(m=>m.sel=false); pintar(); });
@@ -11550,7 +11581,7 @@ function distinctVals(field){ const s=new Set(); STATE.egresos.forEach(r=>{ cons
 function fillDL(id,vals){ const dl=$("#"+id); if(dl) dl.innerHTML=vals.map(v=>`<option value="${esc(v)}"></option>`).join(""); }
 /* V195: cuentas desde donde se paga (columna "Tipo de Pago"). Los socios van con su nombre para que entren en Rendiciones. */
 /* V196: cuentas desde donde se paga. CIDRE es en BOB; TC Alejo / TC JP Velasco (tarjetas de los socios) en la moneda anotada; el resto en USD. */
-const CUENTAS_PAGO_BASE=["CIDRE - Peso Liquidez","TC Alejo","TC JP Velasco","Mercury","Altitude","BitGo - Wallet Sueldos","BitGo - Wallet Marketing","BitGo - Wallet Refunds","BitGo - Wallet Treasury"];
+const CUENTAS_PAGO_BASE=["CIDRE - Peso Liquidez","TC Alejo","TC JP Velasco","TC Peso Card 3079","Mercury","Altitude","BitGo - Wallet Sueldos","BitGo - Wallet Marketing","BitGo - Wallet Refunds","BitGo - Wallet Treasury"];
 function cuentasPago(){ const set=new Set(CUENTAS_PAGO_BASE); const bg=STATE.bitgo||{rows:[]}; (bg.rows||[]).forEach(r=>{ if(r._cat) set.add("BitGo - Wallet "+r._cat); }); return [...set]; }
 const CUENTAS_PAGO=CUENTAS_PAGO_BASE;
 function esCuentaCidre(t){ return /cidre|peso liquidez/i.test(String(t||"")); }

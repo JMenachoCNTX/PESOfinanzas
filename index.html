@@ -1505,13 +1505,15 @@ html.tema-oscuro thead th.sortable:hover{background:#2C6656}
     <div class="f2">
       <div class="field"><label>Fecha de pago</label><input type="date" id="f_fechaPago"></div>
       <div class="field"><label>Fecha de contabilización</label><input type="date" id="f_fechaCont"></div>
-      <div class="field"><label>Meses a distribuir</label><input type="number" id="f_meses" min="1" max="60" step="1" placeholder="1" title="Si el pago cubre varios meses, escribe cuántos. Se reparte en partes iguales desde el mes de la Fecha de contabilización (en la vista Devengado)."></div>
+      <div class="field"><label>Meses a distribuir · desde el mes</label><div style="display:flex;gap:8px"><input type="number" id="f_meses" min="1" max="60" step="1" placeholder="1" style="max-width:80px" title="Si UN pago cubre varios meses, escribe cuántos. Se reparte en partes iguales (vista Devengado)."><input type="month" id="f_distDesde" title="Primer mes que cubre el pago (puede ser anterior a la Fecha de pago). Es el mes de la Fecha de contabilización."></div></div>
+      <div class="mini" id="f_distInfo" style="grid-column:1/-1;margin-top:-4px;color:#235347"></div>
     </div>
     <div class="field" id="f_repWrap" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:650;margin:0"><input type="checkbox" id="f_rep" style="width:16px;height:16px"> Repetir cada mes (el mismo pago en varios meses)</label>
       <div id="f_repBox" hidden style="margin-top:8px">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="mini">Desde el mes de la <b>Fecha de pago</b> hasta:</span><input type="month" id="f_repHasta" style="max-width:180px"></div>
         <div class="mini" id="f_repInfo" style="margin-top:6px;color:#235347"></div>
+        <div class="mini" style="margin-top:6px">¿Es <b>un solo pago</b> que cubre varios meses (ej. pagado en noviembre por julio a octubre)? Entonces no uses esto: usa <b>Meses a distribuir · desde el mes</b>.</div>
       </div>
     </div>
     <div class="field"><label>Concepto *</label><input id="f_concepto" placeholder="Ej: Pago AWS julio" autocomplete="off"></div>
@@ -1657,7 +1659,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V311";
+const APP_VERSION = "V312";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -11725,6 +11727,11 @@ function abrirFormEgreso(ed, copia){
   const sv=$("#egFormSave"); if(sv) sv.textContent=edit?"Guardar cambios":(STATE._egCopia?"Guardar copia":"Guardar gasto");
   const so=$("#egFormSaveOtra"); if(so) so.style.display=STATE._egCopia?"":"none";
   if(STATE._egCopia&&ld) ld.innerHTML="Es una <b>copia</b> del gasto: cambia la <b>fecha</b>, el <b>importe</b> o lo que haga falta y guárdala. Se registra como un gasto nuevo; el original no cambia.";
+  { const dd=$("#f_distDesde"); if(dd) dd.value="";
+    if(dd&&!dd._w){ dd._w=1;
+      dd.addEventListener("change",()=>{ if(/^\d{4}-\d{2}$/.test(dd.value)){ const fc=$("#f_fechaCont"); if(fc&&fc.value.slice(0,7)!==dd.value){ fc.value=dd.value+"-01"; fc.dispatchEvent(new Event("input")); } } egDistInfo(); });
+      ["f_meses","f_fechaCont","f_fechaPago","f_importe","f_moneda"].forEach(id=>{ const el=$("#"+id); if(el){ el.addEventListener("input",egDistInfo); el.addEventListener("change",egDistInfo); } }); }
+    setTimeout(egDistInfo,0); }
   { const rw=$("#f_repWrap"), rc=$("#f_rep"), rh=$("#f_repHasta"); if(rc) rc.checked=false; if(rh) rh.value=""; if(rw) rw.style.display=(edit||!STATE.egFB)?"none":""; egRepInfo();
     if(rc&&!rc._w){ rc._w=1; rc.addEventListener("change",()=>{ if(rc.checked&&rh&&!rh.value){ const y=new Date().getFullYear(); rh.value=y+"-"+String(new Date().getMonth()+1).padStart(2,"0"); } egRepInfo(); });
       ["f_repHasta","f_fechaPago","f_importe","f_moneda"].forEach(id=>{ const el=$("#"+id); if(el) el.addEventListener("input",egRepInfo); }); } }
@@ -11732,6 +11739,18 @@ function abrirFormEgreso(ed, copia){
   $("#egForm").classList.add("show");
   const c=STATE._egCopia?$("#f_fechaPago"):$("#f_concepto"); if(c) c.focus();
 }
+/* V312: «Meses a distribuir · desde el mes»: UN pago que cubre varios meses (ej. pagado en noviembre por las facturas de julio a octubre).
+   El primer mes es el de la Fecha de contabilización: elegir «desde» cambia esa fecha al día 1 de ese mes. */
+const _MES_C=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+function egDistInfo(){ const inf=$("#f_distInfo"); if(!inf) return; const n=Math.floor(+($("#f_meses")||{}).value||0);
+  const fc=($("#f_fechaCont")||{}).value||"", fp=($("#f_fechaPago")||{}).value||"", dd=$("#f_distDesde");
+  if(dd&&document.activeElement!==dd) dd.value=(fc||fp).slice(0,7);
+  if(n<=1){ inf.textContent=""; return; }
+  const ini=(fc||fp).slice(0,7); if(!/^\d{4}-\d{2}$/.test(ini)){ inf.textContent="Elige desde qué mes."; return; }
+  const [y,m]=ini.split("-").map(Number), ms=[]; for(let k=0;k<n;k++){ const t=new Date(y,m-1+k,1); ms.push(_MES_C[t.getMonth()]+" "+t.getFullYear()); }
+  const imp=parseFloat(($("#f_importe")||{}).value)||0, mon=(($("#f_moneda")||{}).value||"USD").toUpperCase();
+  inf.innerHTML="Un solo pago repartido en <b>"+n+" meses</b>: "+esc(ms.length>6?ms.slice(0,3).join(", ")+" … "+ms.slice(-2).join(", "):ms.join(", "))+(imp?" · <b>"+mon+" "+f2(imp/n)+"</b> por mes":"")+
+    ". Se ve así en la vista <b>Devengado</b>; en <b>Caja</b> queda entero en la Fecha de pago"+(fp?" ("+esc(fmtDate(fp))+")":"")+"."; }
 /* V295: «Repetir cada mes»: el mismo gasto en cada mes, desde la Fecha de pago hasta el mes elegido (mismo día; si el mes es más corto, el último día) */
 function _isoMasMeses(iso,k){ if(!iso) return ""; const [y,m,d]=iso.split("-").map(Number); const t=new Date(y,m-1+k,1); const ult=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();
   return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(Math.min(d,ult)).padStart(2,"0"); }

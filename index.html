@@ -1630,7 +1630,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V297";
+const APP_VERSION = "V298";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -4319,7 +4319,7 @@ function renderEgresosGeneral(){
     ...(fCostos.length?[{k:"egGenCosto",lbl:"Fijo/Variable",seg:true,disp:v=>costoLabel(v),opts:fCostos.map(c=>({v:c,t:costoLabel(c)})),ph:"Fijo / Variable"}]:[])
   ];
   const egGenFB=fbHTML("eggf", egGenFilterDefs);
-  const toolbar=`<div class="toolbar" style="align-items:center">${esearch("egGenSearch","Buscar concepto, beneficiario, importe, cuenta…",STATE.egGenSearch)}${egGenFB.bar}<div class="spacer"></div><button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el Excel de la tarjeta corporativa o el extracto CSV de Altitude">⬆ Importar tarjeta (Excel / Altitude)</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv" hidden>${STATE.egFB?`<button class="btn primary btn-icon" id="egGenAdd" title="Registrar un gasto nuevo (o el mismo pago en varios meses)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Registrar gasto</button>`:""}</div>${egGenFB.panel}`;
+  const toolbar=`<div class="toolbar" style="align-items:center">${esearch("egGenSearch","Buscar concepto, beneficiario, importe, cuenta…",STATE.egGenSearch)}${egGenFB.bar}<div class="spacer"></div><button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el extracto de la tarjeta: PesoCard (Excel o PDF) o Altitude (CSV)">⬆ Importar extracto de tarjeta</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv,.pdf" hidden>${STATE.egFB?`<button class="btn primary btn-icon" id="egGenAdd" title="Registrar un gasto nuevo (o el mismo pago en varios meses)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Registrar gasto</button>`:""}</div>${egGenFB.panel}`;
   $("#app").innerHTML=`<p class="section-intro">Todos los egresos en <b>una sola lista</b>: los de <b>Egresos</b> + las <b>salidas</b> de <b>Mercury</b> y <b>BitGo</b>, con las mismas cuentas contables. <span class="mini">(No modifica la pestaña Bancos.)</span></p>
     ${kpis}${pills}
     <div class="card" data-tx="eggen"><div class="head"><h3>Todos los egresos</h3><span class="mini">${fmt(totUSD)} · Bs ${f2(totBOB)} · clic en un encabezado para ordenar</span></div>
@@ -4993,7 +4993,7 @@ function renderEgresos(){
         ${esearch("egSearch","Buscar…",STATE.egSearch)}
         ${egFB.bar}
         <div class="spacer"></div>
-        <button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el Excel de la tarjeta corporativa o el extracto CSV de Altitude">⬆ Importar tarjeta (Excel / Altitude)</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv" hidden>
+        <button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el extracto de la tarjeta: PesoCard (Excel o PDF) o Altitude (CSV)">⬆ Importar extracto de tarjeta</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv,.pdf" hidden>
         <button class="btn primary btn-icon" id="egAdd">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
           Registrar gasto
@@ -8870,7 +8870,59 @@ function altitudeImportarTexto(texto, nombre){
   tarjetaRevisar(movs, nombre, {cuenta:"Altitude", por:"Alejo T.", titulo:"Importar extracto Altitude", tipoCol:"Tipo",
     caDe:m=>/google/i.test(m.prov)?caAds:null});
 }
+/* V298: extracto de PesoCard en PDF (cuando no llega el Excel). Se lee con pdf.js (se carga solo al usarlo).
+   Cada fila: «dd/mm/aaaa hh:mm Detalle ±$monto $saldo» y debajo la categoría («PesoCard › Comercio»…).
+   Solo los cargos de comercio son gasto; recargas, reembolsos, retiros y ajustes de saldo se muestran aparte.
+   Los intentos rechazados («Saldo insuficiente», monto sin signo) no se cuentan. */
+let _pdfjsP=null;
+function _pdfjsCargar(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if(_pdfjsP) return _pdfjsP;
+  const B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  _pdfjsP=new Promise((ok,mal)=>{ const sc=document.createElement("script"); sc.src=B+"pdf.min.js";
+    sc.onload=()=>{ if(!window.pdfjsLib){ mal(new Error("pdf.js no cargó")); return; } window.pdfjsLib.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js"; ok(window.pdfjsLib); };
+    sc.onerror=()=>{ _pdfjsP=null; mal(new Error("No se pudo cargar el lector de PDF (revisa tu internet).")); }; document.head.appendChild(sc); });
+  return _pdfjsP;
+}
+async function _pdfLineas(buf){
+  const lib=await _pdfjsCargar(), pdf=await lib.getDocument({data:buf}).promise, out=[];
+  for(let n=1;n<=pdf.numPages;n++){
+    const tc=await (await pdf.getPage(n)).getTextContent(), filas=[];
+    tc.items.forEach(it=>{ const t=String(it.str||""); if(!t.trim()) return; const x=it.transform[4], y=it.transform[5];
+      let f=filas.find(r=>Math.abs(r.y-y)<=3); if(!f){ f={y,its:[]}; filas.push(f); } f.its.push({x,t}); });
+    filas.sort((a,b)=>b.y-a.y).forEach(f=>out.push(f.its.sort((a,b)=>a.x-b.x).map(i=>i.t.trim()).join(" ").replace(/\s+/g," ").trim()));
+  }
+  return out;
+}
+function _pcMonto(t){ return Math.round(parseFloat(String(t).replace(/[^0-9.]/g,""))*100)/100*(/^-/.test(t)?-1:1); }
+function pesocardPdfMovs(lineas){
+  const RX=/^(\d{2})\/(\d{2})\/(\d{4}) (\d{1,2}:\d{2}) (.+?) ([+-]?\$[\d,]+\.\d{2}) (-?\$[\d,]+\.\d{2})$/;
+  const movs=[]; let rech=0;
+  lineas.forEach((l,i)=>{ const m=l.match(RX); if(!m){ if(/^\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2} /.test(l)) rech++; return; }
+    const sub=(lineas[i+1]&&!RX.test(lineas[i+1]))?lineas[i+1]:"", mt=m[6], det=m[5].trim(), f=`${m[3]}-${m[2]}-${m[1]}`;
+    if(!/^[+-]/.test(mt)||/saldo insuficiente/i.test(sub)){ rech++; return; }
+    const v=_pcMonto(mt), usd=Math.abs(v), base={f, tar:"PesoCard", mon:"USD", orig:0, pais:"", est:"", desc:det+" · "+m[4], prov:det, tipo:sub||"", usd};
+    if(/ajuste de saldo/i.test(det)) movs.push(Object.assign(base,{tipo:"Ajuste de saldo"},v<0?{aviso:"Ajuste de saldo (márcalo si es gasto)"}:{nota:"Ajuste de saldo a favor (no es gasto)"}));
+    else if(v<0&&/comercio$/i.test(sub)) movs.push(base);
+    else if(v<0&&!/retiro/i.test(sub+" "+det)) movs.push(Object.assign(base,{aviso:"Revisar: cargo sin categoría de comercio"}));
+    else movs.push(Object.assign(base,{nota:/recarga/i.test(det)?"Recarga (no es gasto)":/reembolso/i.test(det)?"Reembolso del comercio (no es gasto)":/retiro/i.test(sub+" "+det)?"Retiro de la tarjeta (no es gasto)":"Ingreso (no es gasto)"}));
+  });
+  return {movs, rech};
+}
+function pesocardPdfImportar(file){
+  const rd=new FileReader(); rd.onerror=()=>alert("No se pudo leer el archivo.");
+  rd.onload=async()=>{ let L;
+    try{ L=await _pdfLineas(new Uint8Array(rd.result)); }catch(e){ alert("No se pudo abrir el PDF: "+((e&&e.message)||e)); return; }
+    if(!L.some(l=>/pesocard/i.test(l))){ alert("Este PDF no parece un extracto de PesoCard."); return; }
+    const r=pesocardPdfMovs(L);
+    if(!r.movs.length){ alert("No encontré movimientos en el PDF."); return; }
+    tarjetaRevisar(r.movs, file.name, {titulo:"Importar extracto PesoCard (PDF)", tipoCol:"Categoría",
+      intro:r.rech?`Se omitieron ${r.rech} intentos rechazados por «Saldo insuficiente» (no se cobraron).`:""});
+  };
+  rd.readAsArrayBuffer(file);
+}
 function tarjetaImportarArchivo(file){
+  if(/\.pdf$/i.test(file.name)){ pesocardPdfImportar(file); return; }
   if(/\.csv$/i.test(file.name)){ const rt=new FileReader();
     rt.onerror=()=>alert("No se pudo leer el archivo.");
     rt.onload=()=>altitudeImportarTexto(rt.result, file.name); rt.readAsText(file,"utf-8"); return; }
@@ -8909,7 +8961,7 @@ function tarjetaRevisar(movs, nombreArchivo, opts){
       const i=E.findIndex((e,k)=>!usados.has(k)&&Math.abs((+e.impOrig||+e.imp||0)-m.usd)<=0.05&&Math.abs(dms(String(e.fecha).slice(0,10))-dms(m.f))<=4*864e5);
       if(i>=0){ usados.add(i); m.ya=E[i]; } });
     movs.forEach(m=>{ m.personal=TJ_PERSONAL.test(m.tipo); m.pend=/pendiente/i.test(m.est);
-      m.sel=!m.ya&&!m.personal&&!m.pend&&!m.nota; });
+      m.sel=!m.ya&&!m.personal&&!m.pend&&!m.nota&&!m.aviso; });
   }
   // Cuenta analítica sugerida: la última usada para ese proveedor
   const porBen={}; (STATE.egresos||[]).slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(e=>{
@@ -8921,7 +8973,7 @@ function tarjetaRevisar(movs, nombreArchivo, opts){
   let cuentas=cuentasPago().filter(esCuentaTC); if(opts.cuenta&&cuentas.indexOf(opts.cuenta)<0) cuentas=[opts.cuenta].concat(cuentas);
   const ov=rhModal(opts.titulo||"Importar movimientos de tarjeta",`
     <p class="section-intro" style="margin:0 0 10px">Archivo <b>${esc(nombreArchivo)}</b> · ${movs.length} movimientos. Revisa la lista: solo se guardan los marcados ☑.
-      Ya vienen <b>sin marcar</b> los consumos personales, los pendientes y los que ya están registrados.</p>
+      Ya vienen <b>sin marcar</b> los consumos personales, los pendientes y los que ya están registrados.${opts.intro?" "+esc(opts.intro):""}</p>
     <div class="us-form" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px">
       <div><label>Cuenta de pago</label><select id="tjCuenta">${_rhOpts(cuentas.length?cuentas:["TC Alejo"],st.cuenta)}</select></div>
       <div><label>Pagado por</label><input id="tjPor" list="dl_pagadopor" value="${esc(st.por)}"></div>
@@ -8938,7 +8990,7 @@ function tarjetaRevisar(movs, nombreArchivo, opts){
     body.innerHTML=vis().map(m=>{ const i=movs.indexOf(m);
       const sit=m.nota?`<span class="tag">${esc(m.nota)}</span>`:m.ya?`<span class="tag">Ya registrado (${esc(String(m.ya.fecha).slice(0,10).split("-").reverse().join("/"))})</span>`
         :m.personal?`<span class="tag" style="color:var(--error)">Personal</span>`
-        :m.pend?`<span class="tag">Pendiente</span>`:`<span class="tag" style="color:var(--brand);font-weight:700">Nuevo</span>`;
+        :m.pend?`<span class="tag">Pendiente</span>`:m.aviso?`<span class="tag">${esc(m.aviso)}</span>`:`<span class="tag" style="color:var(--brand);font-weight:700">Nuevo</span>`;
       const orig=m.mon&&m.mon!=="USD"&&m.orig?`${f2(m.orig)} ${esc(m.mon)}`:"";
       return `<tr style="${m.sel?"":"opacity:.55"}"><td><input type="checkbox" class="tjSel" data-i="${i}"${m.sel?" checked":""}${m.nota?" disabled":""}></td>
         <td>${m.f.split("-").reverse().join("/")}</td><td>${esc(m.prov)}</td><td>${esc(m.tipo)}</td><td class="num">${f2(m.usd)}</td><td>${orig}</td>

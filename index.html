@@ -1440,6 +1440,9 @@ html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var
 .pf-qdel{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:0;background:#B42318;color:#fff;font-size:10px;line-height:18px;padding:0;cursor:pointer;display:none}
 .pf-qth:hover .pf-qdel{display:block}
 .pf-qup{cursor:pointer;font-size:12.5px!important;min-height:30px!important}
+.pf-link{cursor:pointer;text-decoration:underline;text-decoration-color:var(--verde-300);text-underline-offset:3px}
+.pf-link:hover{color:var(--verde-700)}
+.pf-pt{width:100%}.pf-pt td,.pf-pt th{padding:6px 8px;text-align:right}
 .pf-edt td,.pf-edt th{padding:5px 6px;text-align:left;white-space:nowrap}
 .pf-edt .pr-xin{min-height:30px;width:100%;min-width:90px}
 @media(max-width:900px){.pf-row{grid-template-columns:1fr 1fr}.pf-monto{text-align:left}.pf-acc{justify-content:flex-start}}
@@ -1822,7 +1825,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V322";
+const APP_VERSION = "V323";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -5822,7 +5825,7 @@ function renderRRHH(){
 
 /* V285: montos de «KPI a pagar» este mes (config/rhKpiPagar) */
 let NM_RHKPI=null;
-function rhKpiCargar(){ if(NM_RHKPI||!nmFbActivo()) return; NM_RHKPI={montos:{}}; NMFB.cfgGet("rhKpiPagar").then(d=>{ NM_RHKPI={montos:(d&&d.montos)||{}}; if(STATE.section==="rrhh") render(); }).catch(()=>{}); }
+function rhKpiCargar(){ if(NM_RHKPI||!nmFbActivo()) return; NM_RHKPI={montos:{}}; NMFB.cfgGet("rhKpiPagar").then(d=>{ NM_RHKPI={montos:(d&&d.montos)||{}}; if(STATE.section==="rrhh"||STATE.section==="cxp") render(); }).catch(()=>{}); }
 function rhKpiGuardar(m){ return NMFB.cfgSet("rhKpiPagar",{montos:m,actualizado:new Date().toISOString(),por:(NMFB.sesion&&NMFB.sesion.email)||""}).then(()=>{ NM_RHKPI={montos:m}; }).catch(e=>alert("No se pudo guardar: "+((e&&e.message)||e))); }
 /* ---------- INVERSIONES ---------- */
 function renderInversiones(){
@@ -6305,17 +6308,20 @@ const PF_BASE=[
   {id:"manteca",nom:"Manteca",dia:"1",monto:0,mon:"USD",variable:true,forma:"BitGo",qr:"",re:"manteca"},
   {id:"agencia",nom:"Agencia de publicidad",dia:"1",monto:5990,mon:"BOB",forma:"QR fijo",qr:"fijo",re:"agencia"},
   {id:"bonos",nom:"Bonos del personal",dia:"15",auto:"bono",monto:0,mon:"USD",forma:"Transferencia",qr:"",re:""},
-  {id:"sueldos",nom:"Sueldos del personal",dia:"ult",auto:"sueldo",monto:0,mon:"USD",forma:"Transferencia",qr:"",re:""}
+  {id:"sueldos",nom:"Sueldos del personal",dia:"ult",auto:"sueldo",monto:0,mon:"USD",forma:"Transferencia",qr:"",re:""},
+  {id:"bonofin",nom:"Bono de fin de año",dia:"ult",auto:"bonofin",soloMes:"12",monto:0,mon:"USD",forma:"Transferencia",qr:"",re:""}
 ];
 const PF_DIAS=[["1","Día 1"],["5","Día 5"],["10","Día 10"],["15","Día 15"],["20","Día 20"],["25","Día 25"],["ult","Último día hábil"]];
 function pfCargar(){ if(NM_PF||!nmFbActivo()) return;
   NM_PF={items:[],meses:{},_cargando:true}; NM_PFQR={fijo:{},mes:{}};
   Promise.all([NMFB.cfgGet("pagosFijos"),NMFB.cfgGet("pagosQR")]).then(([a,b])=>{
-    NM_PF={items:(a&&Array.isArray(a.items)&&a.items.length)?a.items:PF_BASE.map(x=>Object.assign({},x)),meses:(a&&a.meses)||{}};
+    NM_PF={items:(a&&Array.isArray(a.items)&&a.items.length)?a.items:PF_BASE.map(x=>Object.assign({},x)),meses:(a&&a.meses)||{},bonos:(a&&a.bonos)||{},quitados:(a&&a.quitados)||[]};
+    PF_BASE.forEach(b=>{ if(!NM_PF.items.some(x=>x.id===b.id)&&!NM_PF.quitados.includes(b.id)) NM_PF.items.push(Object.assign({},b)); });   // V323: pagos nuevos de la lista base
     NM_PFQR={fijo:(b&&b.fijo)||{},mes:(b&&b.mes)||{}};
     if(STATE.section==="cxp") render();
   }).catch(e=>{ NM_PF._err=String((e&&e.message)||e); if(STATE.section==="cxp") render(); }); }
-function pfGuardar(){ return NMFB.cfgSet("pagosFijos",{items:NM_PF.items,meses:NM_PF.meses}).catch(e=>{ nmAviso("No se pudo guardar: "+((e&&e.message)||e)); throw e; }); }
+function pfGuardar(){ NM_PF.quitados=PF_BASE.map(b=>b.id).filter(id=>!NM_PF.items.some(x=>x.id===id));
+  return NMFB.cfgSet("pagosFijos",{items:NM_PF.items,meses:NM_PF.meses,bonos:NM_PF.bonos||{},quitados:NM_PF.quitados}).catch(e=>{ nmAviso("No se pudo guardar: "+((e&&e.message)||e)); throw e; }); }
 function pfGuardarQR(){ if(JSON.stringify(NM_PFQR).length>950000){ nmAviso("No se pudo guardar: hay demasiadas imágenes de QR. Quita alguna."); return Promise.reject(new Error("grande")); }
   return NMFB.cfgSet("pagosQR",{fijo:NM_PFQR.fijo,mes:NM_PFQR.mes}).catch(e=>{ nmAviso("No se pudo guardar el QR: "+((e&&e.message)||e)); throw e; }); }
 function pfHoy(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -6327,10 +6333,45 @@ function pfRe(it){ if(!it.re) return null; try{ return new RegExp(it.re,"i"); }c
 function pfImp(e){ return +(e.impOrig!=null?e.impOrig:e.imp)||0; }
 function pfFmt(v,mon){ return String(mon).toUpperCase()==="BOB"?"Bs "+f2(v):"$"+f2(v); }
 function pfNum(t){ t=String(t==null?"":t).trim().replace(/[^0-9.,\-]/g,""); if(t.includes(",")&&t.includes(".")) t=t.lastIndexOf(",")>t.lastIndexOf(".")?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,""); else t=t.replace(",","."); return parseFloat(t); }
-function pfAuto(it){ if(!it.auto) return null; const rh=Array.isArray(STATE.rrhh)?STATE.rrhh.filter(rrhhIsAct):[];
-  const usd=(r,k)=>{ const v=+r[k]||0; return String(r.moneda||"").toUpperCase().includes("BOB")?(RATE?v/RATE:0):v; };
-  const v=it.auto==="sueldo"?rh.reduce((a,r)=>a+usd(r,"sf"),0):rh.reduce((a,r)=>a+usd(r,"be")+usd(r,"bk"),0);
-  return {v:Math.round(v*100)/100,n:rh.length}; }
+function pfUsd(r,k){ const v=+r[k]||0; return String(r.moneda||"").toUpperCase().includes("BOB")?(RATE?v/RATE:0):v; }
+function pfAuto(it,M){ if(!it.auto) return null; const rh=Array.isArray(STATE.rrhh)?STATE.rrhh.filter(rrhhIsAct):[]; let v=0, txt="";
+  if(it.auto==="sueldo"){ v=rh.reduce((a,r)=>a+pfUsd(r,"sf"),0); txt="sueldo fijo de "+rh.length+" personas (RRHH)"; }
+  else if(it.auto==="bono"){ rhKpiCargar(); const KP=(NM_RHKPI&&NM_RHKPI.montos)||{}, hay=Object.keys(KP).length>0, conK=rh.filter(r=>(+r.bk||0)>0);
+    const kpi=hay?rh.reduce((a,r)=>a+(+KP[r.nombre]||0),0):conK.reduce((a,r)=>a+pfUsd(r,"bk"),0), be=rh.reduce((a,r)=>a+pfUsd(r,"be"),0);
+    v=kpi+be; txt=(hay?"KPI a pagar ("+conK.filter(r=>(+KP[r.nombre]||0)>0).length+" de "+conK.length+" personas)":"KPI al 100% ("+conK.length+" personas)")+(be?" + bonos extra":""); }
+  else if(it.auto==="bonofin"){ const B=((NM_PF.bonos||{})[M]||{})[it.id];
+    v=B?rh.reduce((a,r)=>a+(+B[r.nombre]||0),0):rh.reduce((a,r)=>a+pfUsd(r,"sf"),0);
+    txt=B?"bono a pagar de "+rh.filter(r=>(+B[r.nombre]||0)>0).length+" de "+rh.length+" personas":"1 sueldo por persona ("+rh.length+" personas)"; }
+  return {v:Math.round(v*100)/100,n:rh.length,txt}; }
+/* V323: ventana con el detalle por persona: bonos KPI (KPI a pagar, el mismo de RRHH) o bono de fin de año (bono a pagar) */
+function pfPersonas(it,M){ const adm=nmFbActivo()&&NMFB.esAdmin(), esK=it.auto==="bono", rh=(STATE.rrhh||[]).filter(rrhhIsAct);
+  let lista, base, ini;
+  if(esK){ const KP=(NM_RHKPI&&NM_RHKPI.montos)||{}, hay=Object.keys(KP).length>0; lista=rh.filter(r=>(+r.bk||0)>0); base=r=>pfUsd(r,"bk"); ini=r=>hay?(+KP[r.nombre]||0):base(r); }
+  else { const B=((NM_PF.bonos||{})[M]||{})[it.id]; lista=rh.slice(); base=r=>pfUsd(r,"sf"); ini=r=>B?(+B[r.nombre]||0):base(r); }
+  lista.sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
+  const beTot=esK?rh.reduce((a,r)=>a+pfUsd(r,"be"),0):0, mesTxt=PF_MESES[+M.slice(5,7)-1]+" "+M.slice(0,4);
+  const o=document.createElement("div"); o.className="overlay show";
+  o.innerHTML=`<div class="modal" style="max-width:720px;width:100%">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h3 style="margin:0;flex:1">${esc(it.nom)} · ${mesTxt}</h3><button class="btn icon-only" type="button" id="pfpX" title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <p class="mini" style="margin:0 0 10px">${esK?"Personal activo que recibe bono por KPI. En <b>KPI a pagar</b> escribe cuánto se le paga este mes (0 = no se le paga). Es la misma columna «KPI a pagar» de RRHH.":"Todo el personal activo con su sueldo fijo. En <b>Bono a pagar</b> pon cuánto recibe cada uno (más o menos que un sueldo; 0 = no recibe)."} Montos en USD.</p>
+    <div class="tbl-scroll" style="max-height:56vh"><table class="pf-pt no-gs"><thead><tr><th style="text-align:left">Persona</th><th>${esK?"Bono KPI (100%)":"Sueldo fijo"}</th><th>${esK?"KPI a pagar":"Bono a pagar"}</th></tr></thead><tbody>
+    ${lista.map((r,i)=>`<tr><td style="text-align:left"><b>${esc(r.nombre)}</b>${r.cargo?`<span class="sub2">${esc(r.cargo)}</span>`:""}</td><td class="num">$${f2(base(r))}</td>
+      <td style="text-align:right"><input class="pr-xin pfp-in" data-i="${i}" inputmode="decimal" value="${Math.round(ini(r)*100)/100||""}" placeholder="0"${adm?"":" disabled"} style="width:120px;text-align:right"></td></tr>`).join("")}
+    </tbody><tfoot><tr class="tr-total"><td style="text-align:left"><b>Total</b></td><td class="num"><b>$${f2(lista.reduce((a,r)=>a+base(r),0))}</b></td><td class="num"><b id="pfpTot"></b></td></tr></tfoot></table></div>
+    ${beTot?`<p class="mini" style="margin:8px 0 0">Además se suman los <b>bonos extra fijos</b> de RRHH: $${f2(beTot)}.</p>`:""}
+    ${lista.length?"":`<p class="mini">${esK?"Nadie del personal activo tiene «Bonos KPI» en RRHH.":"No hay personal activo en RRHH."}</p>`}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${adm?`<button class="btn" id="pfpTodo">${esK?"Todos al 100%":"1 sueldo a todos"}</button><button class="btn ghost" id="pfpNada">Nadie</button>`:""}<div style="flex:1"></div><button class="btn ghost" id="pfpCan">${adm?"Cancelar":"Cerrar"}</button>${adm?'<button class="btn primary" id="pfpOk">Guardar</button>':""}</div></div>`;
+  document.body.appendChild(o);
+  const ins=[...o.querySelectorAll(".pfp-in")], tot=()=>{ o.querySelector("#pfpTot").textContent="$"+f2(ins.reduce((a,el)=>a+(pfNum(el.value)||0),0)); };
+  ins.forEach(el=>el.addEventListener("input",tot)); tot();
+  const cerrar=()=>o.remove(); o.querySelector("#pfpX").onclick=cerrar; o.querySelector("#pfpCan").onclick=cerrar; o.addEventListener("click",e=>{ if(e.target===o) cerrar(); });
+  const bt=o.querySelector("#pfpTodo"); if(bt) bt.onclick=()=>{ ins.forEach(el=>{ el.value=Math.round(base(lista[+el.dataset.i])*100)/100; }); tot(); };
+  const bn=o.querySelector("#pfpNada"); if(bn) bn.onclick=()=>{ ins.forEach(el=>{ el.value=""; }); tot(); };
+  const ok=o.querySelector("#pfpOk"); if(ok) ok.onclick=async()=>{ ok.disabled=true;
+    const m={}; ins.forEach(el=>{ const v=Math.max(0,pfNum(el.value)||0); m[lista[+el.dataset.i].nombre]=Math.round(v*100)/100; });
+    try{ if(esK){ const KP=Object.assign({},(NM_RHKPI&&NM_RHKPI.montos)||{}); Object.assign(KP,m); await rhKpiGuardar(KP); }
+      else { NM_PF.bonos=NM_PF.bonos||{}; (NM_PF.bonos[M]=NM_PF.bonos[M]||{})[it.id]=m; await pfGuardar(); }
+      cerrar(); nmAviso("Guardado: "+it.nom); render(); }catch(_){ ok.disabled=false; } }; }
 /* el gasto de Egresos (pagado en el mes M) que corresponde a cada pago; los que comparten palabras (BISA 1 y 2) no usan el mismo gasto */
 function pfDetectar(M){ const out={}, usados=new Set(), eg=(STATE.egresos||[]).filter(e=>String(e.fecha||"").slice(0,7)===M);
   NM_PF.items.forEach(it=>{ const re=pfRe(it); if(!re) return;
@@ -6369,7 +6410,7 @@ function renderPagosMes(){
   if(!NM_PF||NM_PF._cargando||NM_PF._err){ $("#app").innerHTML=pills+`<div class="card">${NM_PF&&NM_PF._err?emptyState("No se pudo leer la lista de pagos: "+esc(NM_PF._err)):'<div class="mini">Cargando los pagos del mes…</div>'}</div>`; wireTabs(); return; }
   const hoy=pfHoy(), M=STATE.pfMes||(STATE.pfMes=hoy.slice(0,7)), [yy,mm]=M.split("-").map(Number), mesTxt=PF_MESES[mm-1]+" "+yy;
   const adm=NMFB.esAdmin(), det=pfDetectar(M), reg=NM_PF.meses[M]||{};
-  const F=NM_PF.items.map(it=>{ const au=pfAuto(it), r=reg[it.id], d=det[it.id], ult=(!r&&!d&&it.variable)?pfUltimo(it,M):null;
+  const F=NM_PF.items.filter(it=>!it.soloMes||+it.soloMes===mm).map(it=>{ const au=pfAuto(it,M), r=reg[it.id], d=det[it.id], ult=(!r&&!d&&it.variable)?pfUltimo(it,M):null;
     let monto, mon, estimado=false;
     if(r&&r.monto){ monto=+r.monto; mon=r.mon||it.mon; }
     else if(d){ monto=pfImp(d); mon=String(d.moneda||it.mon||"BOB").toUpperCase(); }
@@ -6393,14 +6434,15 @@ function renderPagosMes(){
         ${adm&&!(x.pagado&&it.qr==="mes")?`<label class="btn pf-qup" title="${it.qr==="fijo"?"El QR fijo queda guardado todos los meses":"El QR del mes se borra solo al marcar el pago como pagado"}">⬆ ${qrs.length?"Otro QR":(it.qr==="fijo"?"QR fijo":"QR del mes")}<input type="file" accept="image/*" multiple hidden data-id="${esc(it.id)}"></label>`:""}
         ${!qrs.length&&!adm?'<span class="mini">sin QR</span>':""}</div>`:'<div class="pf-qr"><span class="mini">—</span></div>';
     const det=x.d?`en Egresos: ${esc(x.d.ben||x.d.con||"")} · ${fmtDate(x.d.fecha)}`:(x.r?`marcado pagado ${fmtDate(x.r.fecha)}`:"");
-    const sub=x.estimado?(x.ult?"variable · último pago "+fmtDate(x.ult.fecha):"variable · aún sin pagos anteriores"):(x.au&&!x.r?"de RRHH · "+x.au.n+" personas":"");
+    const sub=x.estimado?(x.ult?"variable · último pago "+fmtDate(x.ult.fecha):"variable · aún sin pagos anteriores"):(x.au&&!x.r?x.au.txt:"");
     const acc=[];
+    if(it.auto==="bono"||it.auto==="bonofin") acc.push(`<button class="btn pf-pers" data-id="${esc(it.id)}" title="Ver y elegir cuánto recibe cada persona">👥 Por persona</button>`);
     if(adm&&!x.pagado) acc.push(`<button class="btn primary pf-pagar" data-id="${esc(it.id)}" title="Marcar como pagado">✓ Pagado</button>`);
     if(adm&&x.r&&!x.d) acc.push(`<button class="btn pf-reg" data-id="${esc(it.id)}" title="Registrar este pago en Egresos">+ Gasto</button>`);
     if(adm&&x.r) acc.push(`<button class="btn ghost icon-only pf-undo" data-id="${esc(it.id)}" title="Volver a pendiente" aria-label="Volver a pendiente">↺</button>`);
     return `<div class="pf-row pf-${x.est}">
       <div>${chip[x.est]}</div>
-      <div class="pf-nom"><b>${esc(it.nom)}</b><div class="mini">${esc(it.forma||"")}${det?" · "+det:""}</div></div>
+      <div class="pf-nom">${(it.auto==="bono"||it.auto==="bonofin")?`<b class="pf-link pf-pers" data-id="${esc(it.id)}">${esc(it.nom)}</b>`:`<b>${esc(it.nom)}</b>`}<div class="mini">${esc(it.forma||"")}${det?" · "+det:""}</div></div>
       <div class="pf-monto">${x.estimado&&!x.monto?'<span class="mini">variable</span>':`<b class="num">${x.estimado?"≈ ":""}${pfFmt(x.monto,x.mon)}</b>`}${sub?`<div class="mini">${sub}</div>`:""}</div>
       ${qrH}
       <div class="pf-acc">${acc.join("")}</div></div>`; };
@@ -6419,7 +6461,7 @@ function renderPagosMes(){
   let edit="";
   if(adm&&STATE.pfEdit){ const opt=(arr,v)=>arr.map(([k,t])=>`<option value="${k}"${String(v)===k?" selected":""}>${t}</option>`).join("");
     edit=`<div class="card" id="pfEd"><div class="head"><h3>Lista de pagos fijos</h3><span class="mini">vale para todos los meses · «Palabras» = cómo reconocer el gasto en Egresos (proveedor o concepto; varias separadas con |)</span><span class="tt-btns" hidden></span><span class="xbtn" hidden></span></div>
-      <div class="tbl-scroll"><table class="pf-edt no-gs"><thead><tr><th>Pago</th><th>Cuándo</th><th>Monto</th><th>Moneda</th><th>Variable</th><th>Cómo se paga</th><th>QR</th><th>Palabras</th><th></th></tr></thead><tbody>
+      <div class="tbl-scroll"><table class="pf-edt no-gs"><thead><tr><th>Pago</th><th>Cuándo</th><th>Monto</th><th>Moneda</th><th>Variable</th><th>Cómo se paga</th><th>QR</th><th>Palabras</th><th>Solo en</th><th></th></tr></thead><tbody>
       ${NM_PF.items.map((it,i)=>`<tr data-i="${i}"><td><input class="pr-xin" data-k="nom" value="${esc(it.nom)}"></td>
         <td><select class="pr-xin" data-k="dia">${opt(PF_DIAS,it.dia||"1")}</select></td>
         <td>${it.auto?'<span class="mini">sale de RRHH</span>':`<input class="pr-xin" data-k="monto" inputmode="decimal" style="width:110px" value="${+it.monto||""}">`}</td>
@@ -6428,6 +6470,7 @@ function renderPagosMes(){
         <td><input class="pr-xin" data-k="forma" value="${esc(it.forma||"")}"></td>
         <td><select class="pr-xin" data-k="qr">${opt([["","Sin QR"],["fijo","QR fijo"],["mes","QR del mes"]],it.qr||"")}</select></td>
         <td><input class="pr-xin" data-k="re" value="${esc(it.re||"")}"${it.auto?" disabled":""}></td>
+        <td><select class="pr-xin" data-k="soloMes">${opt([["","Todos los meses"]].concat(PF_MESES.map((n,k)=>[String(k+1),n])),it.soloMes||"")}</select></td>
         <td><button class="btn icon-only pf-edel" type="button" data-i="${i}" title="Quitar de la lista" aria-label="Quitar">✕</button></td></tr>`).join("")}
       </tbody></table></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="pfEadd">+ Agregar pago</button><div class="spacer" style="flex:1"></div><button class="btn ghost" id="pfEcan">Cancelar</button><button class="btn primary" id="pfEsave">Guardar la lista</button></div></div>`; }
@@ -6451,7 +6494,9 @@ function renderPagosMes(){
     try{ await pfGuardar(); }catch(_){ delete NM_PF.meses[M][it.id]; return; }
     if(it.qr==="mes"&&pfQRs(it,M).length){ pfQRPoner(it,M,[]); try{ await pfGuardarQR(); }catch(_){} }
     render(); nmAviso("Pagado: "+it.nom);
+    if(it.auto==="bono"&&NM_RHKPI&&Object.keys(NM_RHKPI.montos||{}).length&&confirm("¿Dejar en blanco «KPI a pagar» para el próximo mes? (lo pagado ya quedó anotado)")){ try{ await rhKpiGuardar({}); }catch(_){} render(); }
     if(!it.auto&&STATE.egFB&&confirm("¿Registrar también este pago como gasto en Egresos? (se abre el formulario ya llenado para que lo revises)")) pfRegistrar(it,M,v,mon); }));
+  document.querySelectorAll(".pf-pers").forEach(b=>b.addEventListener("click",()=>{ const it=itDe(b.dataset.id); if(it) pfPersonas(it,M); }));
   document.querySelectorAll(".pf-reg").forEach(b=>b.addEventListener("click",()=>{ const x=fDe(b.dataset.id); if(x) pfRegistrar(x.it,M,x.monto,x.mon); }));
   document.querySelectorAll(".pf-undo").forEach(b=>b.addEventListener("click",async()=>{ const it=itDe(b.dataset.id); if(!it||!confirm("¿Volver «"+it.nom+"» a pendiente?")) return;
     const old=NM_PF.meses[M][it.id]; delete NM_PF.meses[M][it.id]; if(!Object.keys(NM_PF.meses[M]).length) delete NM_PF.meses[M];
@@ -6459,7 +6504,7 @@ function renderPagosMes(){
   if($("#pfEd")){
     const leer=()=>[...document.querySelectorAll("#pfEd tbody tr")].map(tr=>{ const o=Object.assign({},NM_PF.items[+tr.dataset.i]);
       tr.querySelectorAll("[data-k]").forEach(el=>{ const k=el.dataset.k; if(el.disabled) return; o[k]=el.type==="checkbox"?el.checked:(k==="monto"?(pfNum(el.value)||0):el.value.trim()); });
-      if(!o.variable) delete o.variable; return o; }).filter(o=>o.nom);
+      if(!o.variable) delete o.variable; if(!o.soloMes) delete o.soloMes; return o; }).filter(o=>o.nom);
     document.querySelectorAll(".pf-edel").forEach(b=>b.addEventListener("click",()=>{ const it=NM_PF.items[+b.dataset.i]; if(!it||!confirm("¿Quitar «"+it.nom+"» de la lista de pagos fijos?")) return; NM_PF.items=leer().filter((_,i)=>i!==+b.dataset.i); render(); }));
     $("#pfEadd").addEventListener("click",()=>{ NM_PF.items=leer(); NM_PF.items.push({id:"p"+Date.now().toString(36),nom:"Nuevo pago",dia:"1",monto:0,mon:"BOB",forma:"",qr:"",re:""}); render(); });
     $("#pfEcan").addEventListener("click",()=>{ STATE.pfEdit=false; NM_PF=null; render(); });

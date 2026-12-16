@@ -1451,6 +1451,9 @@ html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var
 html.tema-oscuro .pf-chip.ok{background:#235347;color:#DAF1DE}
 html.tema-oscuro .pf-chip.atr{background:#4A1A16;color:#FFB4AB}
 html.tema-oscuro .pf-chip.hoy{background:#4A3A10;color:#FFE08A}
+/* V327: botón ↻ (volver al promedio) del presupuesto: chiquito y discreto */
+.pr-tbl .btn.pr-rst,.pr-tbl button.pr-rst{min-height:0!important;height:20px;width:20px;padding:0!important;margin-left:4px;border-radius:50%!important;font-size:11px!important;line-height:18px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;background:transparent!important;border:1px solid var(--border)!important;color:var(--muted)!important;box-shadow:none!important}
+.pr-tbl .btn.pr-rst:hover{background:var(--verde-100,#DAF1DE)!important;color:var(--verde-800,#163832)!important;border-color:var(--verde-300,#8EB69B)!important}
 /* V326: las ventanas (Registrar gasto, etc.) se abren ENCIMA de una lista o gráfico ampliado */
 .overlay.show:not(.login){z-index:330}
 /* ===== V319 · Más espacio útil, menú solo con íconos, logo integrado, versión discreta y login con foto ===== */
@@ -1829,7 +1832,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V326";
+const APP_VERSION = "V327";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";

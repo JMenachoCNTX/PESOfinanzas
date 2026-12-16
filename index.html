@@ -1044,8 +1044,8 @@ td.chk input,th.chk input{accent-color:var(--brand)}
 .lr-foto{width:100%;flex:1;max-height:62%;background:transparent}
 .lr-foto img{object-position:50% 40%}
 /* Inicio */
-.inicio2{max-width:1180px;margin:0 auto;padding:4px 0 24px}
-.ini-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.32fr) minmax(0,.7fr);min-height:340px;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.inicio2{margin:0;padding:0;min-height:calc(100vh - 150px);display:flex;flex-direction:column}
+.ini-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.32fr) minmax(0,.7fr);min-height:340px;flex:1;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
 .ini-txt{padding:36px 32px;display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0}
 .ini-kicker{font:600 13px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
 .ini-txt h1{font:700 clamp(30px,3.4vw,44px)/1.04 var(--display);color:var(--text);text-wrap:balance}
@@ -1633,6 +1633,7 @@ html.tema-oscuro .empty .vacio-img{border-color:var(--verde-700)}
       <div class="field"><label>Pagado por</label><input id="f_pagadopor" list="dl_pagadopor" autocomplete="off" placeholder="Elige o escribe…"></div>
       <div class="field"><label>País</label><input id="f_pais" list="dl_pais" autocomplete="off" placeholder="Elige o escribe…"></div>
     </div>
+    <div class="field"><label>Empresa</label><div class="select-wrap"><select id="f_empresa"><option value="">Automática (según desde dónde se pagó)</option><option value="llc">PESO LLC (USA)</option><option value="srl">PESO SRL (Bolivia)</option><option value="caiman">PESO Corporation (Caimán)</option></select></div><div class="mini" id="f_empInfo" style="margin-top:4px;color:#235347"></div></div>
     <div class="field"><label>Comentarios</label><input id="f_coment" autocomplete="off"></div>
     <datalist id="dl_cp"></datalist>
     <datalist id="dl_sc"></datalist>
@@ -1745,7 +1746,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V314";
+const APP_VERSION = "V315";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -2726,8 +2727,8 @@ function render(){
    Los ajustes se guardan en Firebase (config/presupuesto).
    ============================================================ */
 let NM_PRESU=null;
-function presuCargar(){ if(NM_PRESU||!nmFbActivo()) return; NM_PRESU={ajustes:{},guardados:{}}; NMFB.cfgGet("presupuesto").then(d=>{ NM_PRESU={ajustes:(d&&d.ajustes)||{},guardados:(d&&d.guardados)||{}}; if(STATE.section==="resumen") render(); }).catch(()=>{}); }
-function presuGuardar(){ if(!nmFbActivo()||!NM_PRESU) return; nmAjGuardar("presupuesto",{ajustes:NM_PRESU.ajustes,guardados:NM_PRESU.guardados||{}}); }
+function presuCargar(){ if(NM_PRESU||!nmFbActivo()) return; NM_PRESU={ajustes:{},guardados:{},ajMeta:{}}; NMFB.cfgGet("presupuesto").then(d=>{ NM_PRESU={ajustes:(d&&d.ajustes)||{},guardados:(d&&d.guardados)||{},ajMeta:(d&&d.ajMeta)||{}}; if(STATE.section==="resumen") render(); }).catch(()=>{}); }
+function presuGuardar(){ if(!nmFbActivo()||!NM_PRESU) return; nmAjGuardar("presupuesto",{ajustes:NM_PRESU.ajustes,guardados:NM_PRESU.guardados||{},ajMeta:NM_PRESU.ajMeta||{}}); }
 /* V223: «Comparar»: el presupuesto GUARDADO de un mes contra lo realmente pagado ese mes (caja), por cuenta analítica */
 function renderPresuComparar(pre, mopts, MES){
   const G=(NM_PRESU&&NM_PRESU.guardados)||{}, meses=Object.keys(G).sort().reverse();
@@ -2905,6 +2906,9 @@ function renderPresupuesto(pre){
     o.lista+=v; o.listaA+=vA; o.listaDet.push({it:i,v,vA}); if(plat){ o.sinPago+=v; o.sinPagoA+=vA; } });
   const aj=(NM_PRESU&&NM_PRESU.ajustes)||{}; const ak=o=>STATE.presuMes+"|"+o.ca;
   const fx=CUR==="BOB"?(RATE||1):1, fxA=CUR==="BOB"?1:(RATE||1); // los ajustes se guardan en USD
+  // V315: una cuenta copiada de otro presupuesto que este mes no tiene pagos igual aparece (con su grupo)
+  { const pf=STATE.presuMes+"|", am=(NM_PRESU&&NM_PRESU.ajMeta)||{}, hay=new Set(Object.values(L).map(o=>o.ca));
+    Object.keys(aj).forEach(k=>{ if(k.indexOf(pf)!==0) return; const ca=k.slice(pf.length), m=am[k]; if(!hay.has(ca)&&m){ get(m.gr||"(sin grupo)",m.cp||"(sin cuenta principal)",ca); hay.add(ca); } }); }
   const lista=Object.values(L).map(o=>{ o.prom=(o.ref[0]+o.ref[1]+o.ref[2])/3; const a=aj[ak(o)]; o.aj=(a!=null); o.bud=(a!=null)?(+a*fx):Math.max(o.prom,o.presu,o.sinPago); o.tot=o.bud+o.pend;
     o.promA=(o.refA[0]+o.refA[1]+o.refA[2])/3; o.budA=(a!=null)?(+a*fxA):[[o.prom,o.promA],[o.presu,o.presuA],[o.sinPago,o.sinPagoA]].reduce((x,y)=>y[0]>x[0]?y:x)[1]; o.totA=o.budA+o.pendA; return o; })
     .filter(o=>o.prom||o.pend||o.presu||o.aj||o.lista).sort((a,b)=>String(a.gr).localeCompare(String(b.gr))||b.tot-a.tot);
@@ -2946,6 +2950,9 @@ function renderPresupuesto(pre){
       <label class="mini" style="display:flex;gap:8px;align-items:center">Mes a presupuestar <span class="select-wrap"><select id="prMes">${mopts.join("")}</select></span></label>
       <div class="spacer" style="flex:1"></div>
       ${(NM_PRESU&&NM_PRESU.guardados&&NM_PRESU.guardados[STATE.presuMes])?`<span class="mini">📌 Guardado el ${esc(String(NM_PRESU.guardados[STATE.presuMes].fecha||"").slice(0,10).split("-").reverse().join("/"))}</span>`:""}
+      ${(()=>{ const G=(NM_PRESU&&NM_PRESU.guardados)||{}, ms=Object.keys(G).filter(m=>m!==STATE.presuMes&&G[m]&&G[m].items).sort().reverse();
+        return ms.length?`<span class="mini">Duplicar el presupuesto de</span><span class="select-wrap"><select id="prCopiaDe">${ms.map(m=>{ const [y,mm]=m.split("-").map(Number); return `<option value="${m}">${MES[mm-1]} ${y}</option>`; }).join("")}</select></span><button class="btn" id="prDuplicar" title="Copia los montos de ese presupuesto guardado como punto de partida de este mes; luego los cambias">⧉ Duplicar</button>`:""; })()}
+      ${Object.keys(aj).some(k=>k.indexOf(STATE.presuMes+"|")===0)?`<button class="btn ghost" id="prAuto" title="Borra los montos puestos a mano (o duplicados) de este mes y vuelve al cálculo automático">↻ Todo automático</button>`:""}
       <button class="btn primary" id="prGuardar" title="Guarda una copia de este presupuesto para compararlo al terminar el mes">📌 ${(NM_PRESU&&NM_PRESU.guardados&&NM_PRESU.guardados[STATE.presuMes])?"Volver a guardar":"Guardar presupuesto"} de ${MES[tMi]}</button>
     </div>
     <div class="grid kpis">
@@ -2981,6 +2988,15 @@ function renderPresupuesto(pre){
     const v=parseFloat(String(inp.value).replace(/[^0-9.\-]/g,"")); const k=STATE.presuMes+"|"+inp.dataset.ca;
     if(isNaN(v)) delete NM_PRESU.ajustes[k]; else NM_PRESU.ajustes[k]=v/fx; presuGuardar(); render(); }));
   document.querySelectorAll(".pr-rst").forEach(b=>b.addEventListener("click",()=>{ if(!NM_PRESU) return; delete NM_PRESU.ajustes[STATE.presuMes+"|"+b.dataset.ca]; presuGuardar(); render(); }));
+  { const bd=$("#prDuplicar"); if(bd) bd.addEventListener("click",()=>{ const m=$("#prCopiaDe").value, G=NM_PRESU&&NM_PRESU.guardados&&NM_PRESU.guardados[m]; if(!G||!G.items) return;
+      const [y,mm]=m.split("-").map(Number), nom=MES[mm-1]+" "+y, n=Object.keys(G.items).length;
+      if(!confirm("Se copiarán los "+n+" montos del presupuesto guardado de "+nom+" como punto de partida de "+MES[tMi]+" "+ty+".\n\n• Cada monto queda como «puesto a mano»: lo puedes cambiar, o volver al promedio con ↻.\n• Las cuentas que no estaban en "+nom+" siguen con el cálculo automático.\n\n¿Continuar?")) return;
+      NM_PRESU.ajMeta=NM_PRESU.ajMeta||{};
+      Object.entries(G.items).forEach(([ca,o])=>{ const k=STATE.presuMes+"|"+ca; NM_PRESU.ajustes[k]=+o.bud||0; NM_PRESU.ajMeta[k]={gr:o.gr||"",cp:o.cp||""}; });
+      presuGuardar(); render(); alert("Listo: se duplicó el presupuesto de "+nom+" en "+MES[tMi]+" "+ty+". Revisa y cambia lo que haga falta."); }); }
+  { const ba=$("#prAuto"); if(ba) ba.addEventListener("click",()=>{ if(!NM_PRESU) return; if(!confirm("¿Volver todo "+MES[tMi]+" "+ty+" al cálculo automático?\nSe borran los montos puestos a mano o duplicados de este mes.")) return;
+      const pf=STATE.presuMes+"|"; Object.keys(NM_PRESU.ajustes).forEach(k=>{ if(k.indexOf(pf)===0){ delete NM_PRESU.ajustes[k]; if(NM_PRESU.ajMeta) delete NM_PRESU.ajMeta[k]; } });
+      presuGuardar(); render(); }); }
 }
 /* ============================================================
    V182: DETALLE DE COSTOS POR PROVEEDOR
@@ -3518,7 +3534,7 @@ function SUBTABS_MAP(){ return {
   costos:{key:"cosTab", items:[["lista","Lista de Costos"],["costingreso","Costos por Ingreso",{key:"cosProv",items:PNL_TABS.map(t=>[t,t])}],["pagados","Costos Pagados"],["detalle","Detalle por proveedor"],["graficos","Gráficos"]]},
   calendario:{key:"calTab", items:[["cal","Calendario"],["tareas","Tareas"]]},
   cxp:{key:"cxpTab", items:[["graficos","Gráficos"],["lista","Lista"],["presupuesto","Presupuesto"]]},
-  bancos:{key:"bancosTab", items:[["bitgo","BitGo"],["tesabiz","CIDRE"],["altitude","Altitude"],["otras","Pagos Externos"],["mercury","Mercury (cerrada)"]]},
+  bancos:{key:"bancosTab", items:[["bitgo","BitGo"],["tesabiz","CIDRE"],["altitude","Altitude"],["lead","Lead Bank"],["otras","Pagos Externos"],["mercury","Mercury (cerrada)"]]},
   reportes:{key:"repTop", items:[["reportes","Reportes"],["cierre","Cierre de Mes"]]},
   flujo:{key:"flujoTab", items:[["uno","Flujo"],["dos","Flujo 2"]]},
   socios:{key:"socioTab", items:[["inversiones","Inversiones"],["prestamos","Préstamos"],["egsocios","Egresos de socios"],["devoluciones","Devoluciones"],["rendiciones","Rendiciones"]]},
@@ -3792,11 +3808,15 @@ function openChartModal(card){
 /* ---------- Dimensión EMPRESA (LLC / SRL / Caimán) ---------- */
 function empNorm(v){ const s=String(v==null?"":v).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,"");
   if(!s) return "";
-  if(s.indexOf("caiman")>-1||s.indexOf("cayman")>-1||s.indexOf("islas")>-1) return "caiman";
+  if(s.indexOf("caiman")>-1||s.indexOf("cayman")>-1||s.indexOf("islas")>-1||s.indexOf("corporation")>-1||s.indexOf("pesocorp")>-1) return "caiman";
   if(s.indexOf("srl")>-1||s.indexOf("bolivia")>-1) return "srl";
   if(s.indexOf("llc")>-1||s.indexOf("usa")>-1||s.indexOf("eeuu")>-1||s.indexOf("estadosunidos")>-1) return "llc";
   return s; }
-const EMP_LABEL={llc:"PESO LLC (USA)", srl:"PESO SRL (Bolivia)", caiman:"Caimán"};
+const EMP_LABEL={llc:"PESO LLC (USA)", srl:"PESO SRL (Bolivia)", caiman:"PESO Corporation (Caimán)"};
+// V315: texto que se guarda en el gasto, y empresa automática si el gasto no tiene una puesta a mano:
+// CIDRE → SRL · Lead Bank (cuenta de PESO Corporation) → Caimán · todo lo demás → LLC
+const EMP_TXT={llc:"Peso Latam LLC", srl:"PESO S.R.L.", caiman:"PESO Corporation (Caimán)"};
+function empAuto(tipo){ const t=String(tipo||""); return esCuentaCidre(t)?"srl":(/lead ?bank/i.test(t)?"caiman":"llc"); }
 /* Costo Fijo / Variable (columna "Costo" en Egresos) */
 function costoNorm(v){ const s=String(v==null?"":v).toLowerCase(); if(s.indexOf("fij")>-1) return "fijo"; if(s.indexOf("var")>-1) return "variable"; return ""; }
 function costoLabel(t){ return t==="fijo"?"Fijo":t==="variable"?"Variable":"—"; }
@@ -3831,7 +3851,7 @@ function gStripRender(sh){
   const el=$("#gStrip"); if(!el) return;
   const grp=(k,lbl,opts,cur)=>`<div class="gs-grp"><span class="gs-lbl">${lbl}</span><div class="seg">${opts.map(o=>`<button type="button" data-gk="${k}" data-gv="${esc(String(o[0]))}" class="${String(o[0])===String(cur)?"on":""}">${esc(o[1])}</button>`).join("")}</div></div>`;
   let h="";
-  if(sh.emp) h+=grp("emp","Empresa",[["__all","Todas"]].concat(EMP_ORDER.map(k=>[k,{llc:"LLC",srl:"SRL",caiman:"Caimán"}[k]||EMP_LABEL[k]])),STATE.empresa||"__all");
+  if(sh.emp) h+=grp("emp","Empresa",[["__all","Todas"]].concat(EMP_ORDER.map(k=>[k,{llc:"LLC",srl:"SRL",caiman:"Peso Corp (Caimán)"}[k]||EMP_LABEL[k]])),STATE.empresa||"__all");
   if(sh.year){ let ys=[]; try{ ys=years(); }catch(_){} if(ys.length) h+=grp("year","Año",[["__all","Todos"]].concat(ys.map(y=>[y,String(y)])),STATE.year); }
   if(sh.estado) h+=grp("estado","Estado",[["__all","Todos"],["Pagado","Pagado"],["Pendiente","Pendiente"],["Presupuestado","Presupuestado"]],STATE.estado||"__all");
   if(sh.cur) h+=grp("cur","Moneda",[["USD","USD"],["BOB","BOB"]],STATE.currency||"USD");
@@ -3845,11 +3865,6 @@ function gStripRender(sh){
 
 function renderInicio(){
   const M=window.NUMMEROS_MARCA;
-  const ACC=[["resumen","reporte","Resumen P&L","Utilidad y estado de resultados"],["ingresos","ingreso","Ingresos","Lo que entra por empresa"],
-    ["egresos","factura","Egresos","Gastos pagados y pendientes"],["bancos","banco","Bancos","BitGo, CIDRE, Altitude y saldos"],
-    ["rrhh","equipo","RRHH","Colaboradores y sueldos"],["calendario","calendario","Calendario","Pagos y vencimientos"],
-    ["tareas","aprobado","Tareas","Pendientes del equipo"],["archivos","archivo","Archivos","Tus enlaces de uso diario"]];
-  const acc=M?ACC.map(([s,ic,t,d])=>`<button type="button" class="ini-acc" data-go="${s}"><span class="ini-ic">${M.icono(ic,_esOscuro()?"dark":"light",t)}</span><span class="ini-tx"><b>${esc(t)}</b><span>${esc(d)}</span></span></button>`).join(""):"";
   $("#app").innerHTML = `
     <div class="inicio2">
       <section class="ini-hero">
@@ -3862,10 +3877,7 @@ function renderInicio(){
         <div class="ini-tiles" aria-hidden="true">${M?M.tiles(1,3,135,135,[[700,100],[100,700],[800,300]],.7):""}</div>
         ${M?M.foto(null,"ini-foto"):""}
       </section>
-      <h2 class="ini-h2">Accesos rápidos</h2>
-      <div class="ini-accs">${acc}</div>
     </div>`;
-  $("#app").querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{ const nb=document.querySelector('#sidenav button[data-s="'+b.dataset.go+'"]'); if(nb) nb.click(); }));
 }
 let RESCHART=null;
 function drawComparativo(){
@@ -4398,7 +4410,7 @@ function egresosUnificados(){
   const bobOf=(usd,fecha)=>{ const r=tcRateFor(fecha); return r? usd*r : (RATE? usd*RATE : null); };
   (STATE.egresos||[]).filter(e=>yOk(e.g)&&empPassRow(e)).forEach(e=>{
     const a=ancEgreso(e);
-    out.push({ origen:/altitude/i.test(String(e.tipo||""))?"Altitude":(esCuentaCidre(e.tipo)?"CIDRE":"Pagos Externos"), egId:e._id||null, fecha:e.fecha, kcuenta:a.kcuenta, grupoc:a.grupoc, ksubgrupo:a.ksubgrupo, cp:a.cp, ca:a.ca, casrc:a.src, fuente:"Egresos", hu:e._hu,
+    out.push({ origen:/altitude/i.test(String(e.tipo||""))?"Altitude":(/lead ?bank/i.test(String(e.tipo||""))?"Lead Bank":(esCuentaCidre(e.tipo)?"CIDRE":"Pagos Externos")), egId:e._id||null, fecha:e.fecha, kcuenta:a.kcuenta, grupoc:a.grupoc, ksubgrupo:a.ksubgrupo, cp:a.cp, ca:a.ca, casrc:a.src, fuente:"Egresos", hu:e._hu,
       keytext:e.ben||"", con:e.con||e.ben||"", moneda:e.moneda||"USD", usd:(e.impUSD!=null?+e.impUSD:(+e.imp||0)), bob:(e.impBOB!=null?+e.impBOB:null),
       estado:e.e||"", tipo:e.tipo||"", costo:e._costo||egCostoDe(e.ben,e.con), m:e.m, g:e.g, mi:monthIdx(e.m), orig:(e.impOrig!=null?+e.impOrig:+e.imp||0), cuentaPago:e.tipo||"",
       extra:[e.ben,e.coment,e.pagadopor,e.pais,e.codc].filter(Boolean).join(" ") });
@@ -5751,7 +5763,7 @@ function renderInversiones(){
    ej. con su tarjeta "TC Alejo"). Es plata que el socio puso por PE$O: se compara con Préstamos y Devoluciones. */
 /* V242: lo pagado desde una cuenta de la empresa (CIDRE, Altitude, BitGo) no es gasto de un socio aunque lo haya ejecutado él:
    así Egresos de socios cuadra con Rendiciones y con Pagos Externos. */
-function egSocioDe(e){ const p=String(e.pagadopor||"").trim(); if(!p || /pe\$?s?o\b|s\.?r\.?l|llc/i.test(p)) return ""; const t=String(e.tipo||""); if(esCuentaCidre(t)||/altitude|bitgo|peso ?card/i.test(t)) return ""; return p; }
+function egSocioDe(e){ const p=String(e.pagadopor||"").trim(); if(!p || /pe\$?s?o\b|s\.?r\.?l|llc/i.test(p)) return ""; const t=String(e.tipo||""); if(esCuentaCidre(t)||/altitude|bitgo|peso ?card|lead ?bank/i.test(t)) return ""; return p; }
 // V242: las devoluciones en bolivianos se pasan a dólares al TC de su fecha (antes se sumaban como si fueran dólares)
 function devUSD(r){ const v=+r.importe||0; if(!/bob|boliv|^bs/i.test(String(r.moneda||""))) return v; const t=tcRateFor(r.fecha)||RATE; return t?v/t:0; }
 function renderEgresosSocios(){
@@ -8933,20 +8945,21 @@ function renderRendiciones(){
 /* ---------- BANCOS (contenedor con sub-pestañas: Mercury / BitGo / Tesabiz / Otras Cuentas) ---------- */
 function renderBancos(){
   const tab=STATE.bancosTab||"bitgo";
-  const subs={ mercury:renderMercury, bitgo:renderBitgo, tesabiz:()=>STATE.cidreSub==="concil"?renderCidre():renderBancosTesabiz(), cidre:renderCidre, altitude:()=>renderBancosLista('Pagos hechos desde la cuenta <b>Altitude</b> (Tipo de Pago = Altitude). Cuando tengamos el extracto de Altitude, aquí se verán también los abonos.'), otras:renderOtrasCuentas };
+  const subs={ mercury:renderMercury, bitgo:renderBitgo, tesabiz:()=>STATE.cidreSub==="concil"?renderCidre():renderBancosTesabiz(), cidre:renderCidre, altitude:()=>renderBancosLista('Pagos hechos desde la cuenta <b>Altitude</b> (Tipo de Pago = Altitude). Cuando tengamos el extracto de Altitude, aquí se verán también los abonos.'), lead:()=>renderBancosLista('Pagos hechos desde la cuenta <b>Lead Bank</b> de <b>PESO Corporation (Caimán)</b> (Pagado desde = «Lead Bank - Peso Corporation»). Estos gastos van solos a la empresa <b>PESO Corporation</b>. Cuando tengamos el extracto de Lead Bank, aquí se verán también los abonos.'), otras:renderOtrasCuentas };
   (subs[tab]||renderMercury)();          // llena #app con el diseño existente de cada sección
   const seg=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
       <div class="seg" id="bancosTabs" style="flex-wrap:wrap">
         <button data-t="bitgo" class="${tab==='bitgo'?'on':''}">BitGo</button>
         <button data-t="tesabiz" class="${tab==='tesabiz'?'on':''}">CIDRE</button>
         <button data-t="altitude" class="${tab==='altitude'?'on':''}">Altitude</button>
+        <button data-t="lead" class="${tab==='lead'?'on':''}">Lead Bank (Peso Corp)</button>
         <button data-t="otras" class="${tab==='otras'?'on':''}">Pagos Externos</button>
         <button data-t="mercury" class="${tab==='mercury'?'on':''}">Mercury (cerrada)</button>
       </div>
       ${tab==='tesabiz'?`<div class="seg" id="cidreSub"><button data-c="pagos" class="${STATE.cidreSub!=='concil'?'on':''}">Pagos CIDRE</button><button data-c="concil" class="${STATE.cidreSub==='concil'?'on':''}">Conciliación CIDRE</button></div>`:''}
       ${tab==='bitgo'?`<button class="btn primary" id="bgImportBtn" title="Elige el CSV tal como lo descargas de BitGo">⬆ Importar extracto BitGo</button><input type="file" id="bgImportFile" accept=".csv,text/csv" hidden>${!STATE.bitgoFB&&!STATE.bitgoFBErr&&nmFbActivo()&&NMFB.esAdmin()?`<button class="btn" id="bgMigrar" title="Copia la hoja «Extracto BitGo» a Firebase. La hoja queda de respaldo.">☁ Pasar BitGo a la nube</button>`:''}${STATE.bitgoFBErr?`<span class="mini neg">No se pudo leer BitGo desde Firebase: se muestra la hoja de respaldo.</span>`:''}`:''}
     </div>`;
-  const app=$("#app"); if(app){ app.insertAdjacentHTML("afterbegin", seg+(((tab==="tesabiz"&&STATE.cidreSub!=="concil")||tab==="otras"||tab==="altitude")?bancosResumenHTML(tab):""));
+  const app=$("#app"); if(app){ app.insertAdjacentHTML("afterbegin", seg+(((tab==="tesabiz"&&STATE.cidreSub!=="concil")||tab==="otras"||tab==="altitude"||tab==="lead")?bancosResumenHTML(tab):""));
     document.querySelectorAll("#cidreSub button").forEach(b=>b.addEventListener("click",()=>{STATE.cidreSub=b.dataset.c;render();}));
     document.querySelectorAll("#bancosTabs button").forEach(b=>b.addEventListener("click",()=>{STATE.bancosTab=b.dataset.t;render();}));
     const ib=$("#bgImportBtn"), fi=$("#bgImportFile");
@@ -9480,7 +9493,7 @@ function cidreRegistrar(lista){
 }
 /* V184: pagos hechos desde Tesabiz (se reconocen por "Tesabiz" en la columna Tipo de Pago) */
 function esPagoTesabiz(r){ return esCuentaCidre(r.tipo); }   // V196: (nombre antiguo) ahora = pagos desde CIDRE - Peso Liquidez
-function bancoListaFiltro(r,tab){ const t=String(r.tipo||""); if(tab==="tesabiz") return esCuentaCidre(t); if(tab==="altitude") return /altitude/i.test(t); return !esCuentaCidre(t) && !/altitude/i.test(t); }
+function bancoListaFiltro(r,tab){ const t=String(r.tipo||""); if(tab==="tesabiz") return esCuentaCidre(t); if(tab==="altitude") return /altitude/i.test(t); if(tab==="lead") return /lead ?bank/i.test(t); return !esCuentaCidre(t) && !/altitude|lead ?bank/i.test(t); }
 function renderBancosLista(intro){ renderEgresos(); const app=$("#app"); if(!app) return; const p=$("#egTabs"); if(p) p.remove();
   app.insertAdjacentHTML("afterbegin",`<p class="section-intro">${intro}</p>`); }
 function bancosResumenHTML(tab){
@@ -10637,7 +10650,7 @@ function mapEgresosHist(raw){
     let _nm = o.nMeses;
     if(_nm==null || String(_nm).trim()===""){ const mk=Object.keys(r).find(k=>k.indexOf("meses")>-1 && (k.indexOf("distrib")>-1||k.indexOf("deveng")>-1||k.indexOf("prorrat")>-1)); if(mk) _nm=r[mk]; }
     const _nn=toNum(_nm); o.nMeses=(_nn && _nn>1)?Math.floor(_nn):1;
-    o._emp=empNorm(o.empresa);
+    o._emp=empNorm(o.empresa)||empAuto(o.tipo); o._empAuto=!empNorm(o.empresa);   // V315: sin empresa puesta a mano → automática
     o._costo=costoNorm(o.costoTipo);
     o.e = (o.e && String(o.e).trim()) ? String(o.e).trim() : "Pagado";
     // TC MANUAL: columna "Tipo de Cambio" en la hoja. Si está vacía → se usa el TC automático del día.
@@ -11757,7 +11770,7 @@ function distinctVals(field){ const s=new Set(); STATE.egresos.forEach(r=>{ cons
 function fillDL(id,vals){ const dl=$("#"+id); if(dl) dl.innerHTML=vals.map(v=>`<option value="${esc(v)}"></option>`).join(""); }
 /* V195: cuentas desde donde se paga (columna "Tipo de Pago"). Los socios van con su nombre para que entren en Rendiciones. */
 /* V196: cuentas desde donde se paga. CIDRE es en BOB; TC Alejo / TC JP Velasco (tarjetas de los socios) en la moneda anotada; el resto en USD. */
-const CUENTAS_PAGO_BASE=["CIDRE - Peso Liquidez","TC Alejo","TC JP Velasco","Mercury","Altitude","BitGo - Wallet Sueldos","BitGo - Wallet Marketing","BitGo - Wallet Refunds","BitGo - Wallet Treasury"];
+const CUENTAS_PAGO_BASE=["CIDRE - Peso Liquidez","Lead Bank - Peso Corporation","TC Alejo","TC JP Velasco","Mercury","Altitude","BitGo - Wallet Sueldos","BitGo - Wallet Marketing","BitGo - Wallet Refunds","BitGo - Wallet Treasury"];
 function cuentasPago(){ const set=new Set(CUENTAS_PAGO_BASE); const bg=STATE.bitgo||{rows:[]}; (bg.rows||[]).forEach(r=>{ if(r._cat) set.add("BitGo - Wallet "+r._cat); }); return [...set]; }
 const CUENTAS_PAGO=CUENTAS_PAGO_BASE;
 function esCuentaCidre(t){ return /cidre|peso liquidez/i.test(String(t||"")); }
@@ -11818,6 +11831,7 @@ function abrirFormEgreso(ed, copia){
   if(fp) fp.value=hoy; if(fc) fc.value=hoy;
   ["f_concepto","f_importe","f_meses","f_sc","f_cc","f_ben","f_tipo","f_pagadopor","f_coment","f_cp","f_pais","f_codc","f_ctipo","f_grupo"].forEach(id=>{const el=$("#"+id); if(el) el.value="";});
   const est=$("#f_estado"); if(est) est.value="Pagado";
+  { const fe=$("#f_empresa"); if(fe) fe.value=""; }
   const mon=$("#f_moneda"); if(mon) mon.value="USD";
   { const cc=$("#f_cc"), h=$("#f_ccSug"); if(cc) cc.dataset.sug=""; if(h) h.style.display="none"; }
   poblarDatalists();
@@ -11825,7 +11839,7 @@ function abrirFormEgreso(ed, copia){
     if(R.fechadepago) set("f_fechaPago",R.fechadepago); set("f_fechaCont",R.fechadecontabilizacion||R.fechadepago||""); set("f_meses",R.mesesadistribuir); set("f_concepto",R.concepto); set("f_importe",R.importe);
     set("f_moneda",String(R.moneda||"USD").toUpperCase()); set("f_estado",R.estado||"Pagado"); set("f_pais",R.pais); set("f_cp",R.cuentaprincipal);
     set("f_sc",R.subgrupo); set("f_cc",R.cuentaanalitica); set("f_grupo",R.grupo); set("f_codc",R.codigocontable); set("f_ctipo",R.cuenta);
-    set("f_coment",R.comentarios); set("f_ben",R.beneficiario); set("f_tipo",R.tipodepago); set("f_pagadopor",R.pagadopor);
+    set("f_coment",R.comentarios); set("f_ben",R.beneficiario); set("f_tipo",R.tipodepago); set("f_pagadopor",R.pagadopor); set("f_empresa",EMP_TXT[empNorm(R.empresa)]?empNorm(R.empresa):"");
     try{ const caR=ancEgreso(src).ca; if(caR){ set("f_cc",caR); STATE._egCaOrig=caR; autoFillCuenta(); } }catch(_){} }   // V264: se ve la cuenta real, aunque venga de una regla
   const tt=$("#egFormTitle"); if(tt) tt.textContent=edit?"Editar gasto":(STATE._egCopia?"Duplicar gasto":"Registrar gasto");
   const ld=$("#egFormLead"); if(ld) ld.innerHTML=edit?"Los cambios se guardan en <b>Firebase</b> y se ven al instante para todos.":(STATE.egFB?"Se guardará en <b>Firebase</b> y aparecerá al instante en el sistema.":"Se guardará en la hoja <b>HistorialEgresos</b> del archivo principal y aparecerá en el dashboard.");
@@ -11838,6 +11852,7 @@ function abrirFormEgreso(ed, copia){
       dd.addEventListener("change",()=>{ if(/^\d{4}-\d{2}$/.test(dd.value)){ const fc=$("#f_fechaCont"); if(fc&&fc.value.slice(0,7)!==dd.value){ fc.value=dd.value+"-01"; fc.dispatchEvent(new Event("input")); } } egDistInfo(); });
       ["f_meses","f_fechaCont","f_fechaPago","f_importe","f_moneda"].forEach(id=>{ const el=$("#"+id); if(el){ el.addEventListener("input",egDistInfo); el.addEventListener("change",egDistInfo); } }); }
     setTimeout(egDistInfo,0); }
+  { const fe=$("#f_empresa"), ft=$("#f_tipo"); if(fe&&!fe._w){ fe._w=1; fe.addEventListener("change",egEmpInfo); if(ft){ ft.addEventListener("input",egEmpInfo); ft.addEventListener("change",egEmpInfo); } } setTimeout(egEmpInfo,0); }
   { const rw=$("#f_repWrap"), rc=$("#f_rep"), rh=$("#f_repHasta"); if(rc) rc.checked=false; if(rh) rh.value=""; if(rw) rw.style.display=(edit||!STATE.egFB)?"none":""; egRepInfo();
     if(rc&&!rc._w){ rc._w=1; rc.addEventListener("change",()=>{ if(rc.checked&&rh&&!rh.value){ const y=new Date().getFullYear(); rh.value=y+"-"+String(new Date().getMonth()+1).padStart(2,"0"); } egRepInfo(); });
       ["f_repHasta","f_fechaPago","f_importe","f_moneda"].forEach(id=>{ const el=$("#"+id); if(el) el.addEventListener("input",egRepInfo); }); } }
@@ -11890,7 +11905,8 @@ function guardarEgreso(){
     cuentaPrincipal:$("#f_cp").value.trim(), subCuenta:$("#f_sc").value.trim(), cuentaContable:$("#f_cc").value.trim(),
     grupo:$("#f_grupo").value.trim(), codigoContable:$("#f_codc").value.trim(), cuenta:_cuentaRaiz($("#f_codc").value.trim()),
     comentarios:$("#f_coment").value.trim(), beneficiario:$("#f_ben").value.trim(),
-    tipoPago:$("#f_tipo").value.trim(), pagadoPor:$("#f_pagadopor").value.trim()
+    tipoPago:$("#f_tipo").value.trim(), pagadoPor:$("#f_pagadopor").value.trim(),
+    empresa:EMP_TXT[($("#f_empresa")||{}).value]||""
   };
   const btn=$("#egFormSave"); btn.textContent="Guardando…"; btn.disabled=true;
   m.className="msg"; m.textContent="";
@@ -11905,6 +11921,10 @@ function guardarEgreso(){
     .withFailureHandler(function(e){ btn.textContent="Guardar gasto"; btn.disabled=false; m.className="msg err"; m.textContent=(e&&e.message)||"Error al guardar."; })
     .registrarEgreso(pin, datos);
 }
+// V315: aviso de a qué empresa va el gasto
+function egEmpInfo(){ const el=$("#f_empInfo"), fe=$("#f_empresa"); if(!el||!fe) return;
+  if(fe.value){ el.innerHTML="Puesta a mano: <b>"+esc(EMP_LABEL[fe.value])+"</b>."; return; }
+  const a=empAuto(($("#f_tipo")||{}).value); el.innerHTML="Quedará en <b>"+esc(EMP_LABEL[a])+"</b>. Regla: CIDRE → SRL · Lead Bank → PESO Corporation · todo lo demás → LLC."; }
 function egresoDatosForm(){
   return {
     fechaPago:$("#f_fechaPago").value, fechaCont:$("#f_fechaCont").value, mesesDistribuir:$("#f_meses").value, concepto:$("#f_concepto").value.trim(), importe:parseFloat($("#f_importe").value),
@@ -11913,7 +11933,8 @@ function egresoDatosForm(){
     cuentaPrincipal:$("#f_cp").value.trim(), subCuenta:$("#f_sc").value.trim(), cuentaContable:$("#f_cc").value.trim(),
     grupo:$("#f_grupo").value.trim(), codigoContable:$("#f_codc").value.trim(), cuenta:_cuentaRaiz($("#f_codc").value.trim()),
     comentarios:$("#f_coment").value.trim(), beneficiario:$("#f_ben").value.trim(),
-    tipoPago:$("#f_tipo").value.trim(), pagadoPor:$("#f_pagadopor").value.trim()
+    tipoPago:$("#f_tipo").value.trim(), pagadoPor:$("#f_pagadopor").value.trim(),
+    empresa:EMP_TXT[($("#f_empresa")||{}).value]||""
   };
 }
 /* V216: guardar (nuevo o editado) directo en Firebase */
@@ -11921,7 +11942,7 @@ async function guardarEgresoFB(m){
   const datos=egresoDatosForm(), editId=STATE._egEdit;
   const btn=$("#egFormSave"), txt=btn.textContent; btn.textContent="Guardando…"; btn.disabled=true; m.className="msg"; m.textContent="";
   try{
-    if(editId){ const f=egresoFilaDesdeDatos(datos); ["tipodecambio","empresa"].forEach(k=>delete f[k]);   // el formulario no tiene esos campos: se conservan
+    if(editId){ const f=egresoFilaDesdeDatos(datos); ["tipodecambio"].forEach(k=>delete f[k]);   // el formulario no tiene ese campo: se conserva
       const caOrig=STATE._egCaOrig, caNuevo=$("#f_cc").value.trim();
       await egresoActualizar(editId,f,false);
       if(caOrig&&caNuevo&&caNuevo!==caOrig){ ensureHuellas(); const nu=(STATE.egresos||[]).find(e=>e._id===editId);   // V264: la cuenta elegida a mano le gana a las reglas

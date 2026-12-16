@@ -1417,6 +1417,43 @@ html.tema-oscuro .empty .vacio-img{border-color:var(--verde-700)}
 html.tema-oscuro .btn,html.tema-oscuro .btn.primary,html.tema-oscuro .btn.ghost,html.tema-oscuro .filt-btn,html.tema-oscuro .tb-tools .colmenu-btn,html.tema-oscuro .tb-tools .xbtn{background:#123630;border-color:var(--verde-700);color:var(--verde-100)}
 html.tema-oscuro .btn:hover,html.tema-oscuro .btn.primary:hover,html.tema-oscuro .btn.ghost:hover,html.tema-oscuro .filt-btn:hover,html.tema-oscuro .tb-tools .colmenu-btn:hover,html.tema-oscuro .tb-tools .xbtn:hover{background:#1D4A41;border-color:var(--verde-300);color:var(--verde-100)}
 html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var(--verde-300);border-color:var(--verde-300);color:var(--verde-950)}
+/* ===== V319 · Más espacio útil, menú solo con íconos, logo integrado, versión discreta y login con foto ===== */
+/* número de versión: pequeño y discreto */
+.sidebar .ver{font:600 9px/1.4 var(--mono)!important;padding:1px 5px!important;border-radius:6px!important;background:transparent!important;color:rgba(218,241,222,.5)!important;border:1px solid rgba(218,241,222,.18)!important;box-shadow:none!important;letter-spacing:0!important;margin-left:auto}
+/* logo del menú: sobre el mismo color de la barra */
+.sidebar .side-top{background:transparent!important;border-bottom:1px solid rgba(218,241,222,.10)!important}
+/* menú cerrado: solo íconos (el nombre sale al pasar el mouse o al abrir el menú) */
+body.nav-rail .sidebar{width:64px}
+body.nav-rail .main{margin-left:64px}
+body.nav-rail .sidebar #sidenav button .nav-lbl{display:none!important}
+body.nav-rail .sidebar #sidenav button{width:46px;height:46px;padding:0!important;flex-direction:row;justify-content:center;gap:0;border-radius:50%!important}
+body.nav-rail .sidebar #sidenav{gap:4px}
+/* encabezado compacto: pestañas + botones + hora en una línea; filtros generales debajo */
+.topbar{padding:8px 18px!important}
+.topbar-in{gap:6px 12px!important}
+.topbar-in .topsubs{order:1}
+.topder{order:2;flex-direction:row!important;align-items:center!important;gap:10px!important;margin-left:auto}
+.topbar-in .gstrip{order:3;flex:1 1 100%!important;border-left:0!important;padding:0!important}
+.reloj b{font-size:15px!important}
+.reloj span{font-size:10px!important;margin-top:1px!important}
+/* menos aire en todas las pestañas */
+.wrap{padding:14px 18px 0!important}
+.grid{gap:12px}
+.card{padding:16px}
+.card .head{margin-bottom:12px}
+.kpi{padding:14px 16px 12px}
+.section-intro{margin-bottom:12px}
+/* login: la foto de los clásicos en toda la pantalla, difuminada, con la tarjeta encima */
+.overlay.login{background:#051F20!important}
+.overlay.login .login-split::before{content:"";position:fixed;inset:-40px;background:url("marca/clasicos/los-tres-reunion.jpg") center/cover no-repeat;filter:blur(9px) saturate(.95);z-index:0}
+.overlay.login .login-split::after{content:"";position:fixed;inset:0;background:linear-gradient(160deg,rgba(5,31,32,.55),rgba(35,83,71,.30));z-index:0}
+.overlay.login .login-right{display:none!important}
+.overlay.login .login-left{background:transparent!important;z-index:1;flex-direction:column;gap:18px}
+.overlay.login .login-left::before,.overlay.login .login-left::after{display:none!important}
+.overlay.login .login-card.glass{background:rgba(244,250,245,.86)!important;backdrop-filter:blur(18px) saturate(1.2)!important;-webkit-backdrop-filter:blur(18px) saturate(1.2)!important;border:1px solid rgba(255,255,255,.6)!important;border-radius:22px!important;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)!important;padding:30px 28px!important}
+html.tema-oscuro .overlay.login .login-card.glass{background:rgba(11,43,38,.84)!important;border-color:rgba(142,182,155,.3)!important}
+.login-pie{position:relative;color:rgba(244,250,245,.88);font-size:13px;text-align:center;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.login-pie b{font-family:var(--display);letter-spacing:.06em}
 </style>
 <!-- Vista previa al compartir el enlace (WhatsApp, Facebook, Telegram) -->
 <meta name="description" content="Ingresos, gastos, planillas, proveedores e inversiones en un solo lugar.">
@@ -1437,7 +1474,7 @@ html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var
 <aside class="sidebar" id="sidebar">
   <div class="side-top">
     <div class="side-brand">
-      <img class="logo logo-full" src="marca/logos/nummeros-logotipo-horizontal-principal.svg" alt="NUMMEROS"></div><img class="logo logo-mark" src="marca/logos/nummeros-isotipo-principal.svg" alt="N">
+      <img class="logo logo-full" src="marca/logos/nummeros-logotipo-horizontal-claro.svg" alt="NUMMEROS"></div><img class="logo logo-mark" src="marca/logos/nummeros-isotipo-claro.svg" alt="N">
     <span class="ver" id="verBadge">V1</span>
   </div>
   <nav id="sidenav">
@@ -1574,6 +1611,7 @@ html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var
         </div>
         <p class="login-note">Tus datos viven en un Google Sheet privado. Solo se muestran tras validar tu clave; nunca se guardan en el navegador ni en el código.</p>
       </div>
+      <div class="login-pie"><b>NUMMEROS</b> by CONTAX · Sistemas a la medida de tu empresa.</div>
     </div>
     <div class="login-right">
       <div class="lr-top">
@@ -1755,7 +1793,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V318";
+const APP_VERSION = "V319";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -12626,7 +12664,7 @@ function marcaLogos(){
   const osc=temaOscuro();
   document.querySelectorAll('img[src*="marca/logos/"]').forEach(img=>{
     if(img.id==="loginLogoWhite") return;                 // panel de la foto: siempre claro
-    if(img.closest(".side-top")){ const s0=img.getAttribute("src"), p0=s0.replace("-claro.svg","-principal.svg"); if(p0!==s0) img.setAttribute("src",p0); return; }   // V314: la franja del logo es clara también en oscuro
+    if(img.closest(".side-top")){ const s0=img.getAttribute("src"), p0=s0.replace("-principal.svg","-claro.svg"); if(p0!==s0) img.setAttribute("src",p0); return; }   // V319: el logo va en su versión clara, sobre el mismo color oscuro de la barra
     const s=img.getAttribute("src"); const n=osc? s.replace("-principal.svg","-claro.svg") : s.replace("-claro.svg","-principal.svg");
     if(n!==s) img.setAttribute("src",n);
   });

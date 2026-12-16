@@ -1442,7 +1442,9 @@ html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var
 .pf-qup{cursor:pointer;font-size:12.5px!important;min-height:30px!important}
 .pf-link{cursor:pointer;text-decoration:underline;text-decoration-color:var(--verde-300);text-underline-offset:3px}
 .pf-link:hover{color:var(--verde-700)}
-.pf-pt{width:100%}.pf-pt td,.pf-pt th{padding:6px 8px;text-align:right}
+.pf-pt{width:100%!important;min-width:0!important;table-layout:fixed}.pf-pt td,.pf-pt th{padding:6px 8px;text-align:right;white-space:normal}
+.pf-pt th:nth-child(2),.pf-pt td:nth-child(2){width:130px}.pf-pt th:nth-child(3),.pf-pt td:nth-child(3){width:150px}
+.pf-pt .pfp-in{width:130px!important;min-width:0}
 .pf-edt td,.pf-edt th{padding:5px 6px;text-align:left;white-space:nowrap}
 .pf-edt .pr-xin{min-height:30px;width:100%;min-width:90px}
 @media(max-width:900px){.pf-row{grid-template-columns:1fr 1fr}.pf-monto{text-align:left}.pf-acc{justify-content:flex-start}}
@@ -1825,7 +1827,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V323";
+const APP_VERSION = "V324";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -6354,7 +6356,7 @@ function pfPersonas(it,M){ const adm=nmFbActivo()&&NMFB.esAdmin(), esK=it.auto==
   o.innerHTML=`<div class="modal" style="max-width:720px;width:100%">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h3 style="margin:0;flex:1">${esc(it.nom)} · ${mesTxt}</h3><button class="btn icon-only" type="button" id="pfpX" title="Cerrar" aria-label="Cerrar">✕</button></div>
     <p class="mini" style="margin:0 0 10px">${esK?"Personal activo que recibe bono por KPI. En <b>KPI a pagar</b> escribe cuánto se le paga este mes (0 = no se le paga). Es la misma columna «KPI a pagar» de RRHH.":"Todo el personal activo con su sueldo fijo. En <b>Bono a pagar</b> pon cuánto recibe cada uno (más o menos que un sueldo; 0 = no recibe)."} Montos en USD.</p>
-    <div class="tbl-scroll" style="max-height:56vh"><table class="pf-pt no-gs"><thead><tr><th style="text-align:left">Persona</th><th>${esK?"Bono KPI (100%)":"Sueldo fijo"}</th><th>${esK?"KPI a pagar":"Bono a pagar"}</th></tr></thead><tbody>
+    <div style="max-height:56vh;overflow-y:auto;overflow-x:hidden"><table class="pf-pt no-gs"><thead><tr><th style="text-align:left">Persona</th><th>${esK?"Bono KPI (100%)":"Sueldo fijo"}</th><th>${esK?"KPI a pagar":"Bono a pagar"}</th></tr></thead><tbody>
     ${lista.map((r,i)=>`<tr><td style="text-align:left"><b>${esc(r.nombre)}</b>${r.cargo?`<span class="sub2">${esc(r.cargo)}</span>`:""}</td><td class="num">$${f2(base(r))}</td>
       <td style="text-align:right"><input class="pr-xin pfp-in" data-i="${i}" inputmode="decimal" value="${Math.round(ini(r)*100)/100||""}" placeholder="0"${adm?"":" disabled"} style="width:120px;text-align:right"></td></tr>`).join("")}
     </tbody><tfoot><tr class="tr-total"><td style="text-align:left"><b>Total</b></td><td class="num"><b>$${f2(lista.reduce((a,r)=>a+base(r),0))}</b></td><td class="num"><b id="pfpTot"></b></td></tr></tfoot></table></div>

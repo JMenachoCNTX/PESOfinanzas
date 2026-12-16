@@ -52,3 +52,11 @@ Incluye un widget para iPhone (app Scriptable) con un resumen.
 - El historial de git contiene datos reales antiguos de egresos (commits de julio 2026, `index_1.html`).
 - Al cambiar `index.html`, subir `APP_VERSION` y mantener el respaldo a `getData` si el servidor es antiguo.
 - No borrar `mudanza.html` ni `widget/` (los usan enlaces y iPhones ya configurados).
+
+## V314 · Estética del Portal / Panel (16/12/2026)
+- Bloque CSS «V314» al final del `<style>` de `index.html`: botones píldora (los normales en verde claro #DAF1DE con borde #8EB69B; `primary` en Akshar; `ghost` sigue transparente), listas desplegables con foco verde y lista abierta con la paleta (`appearance: base-select`), pestañas `.seg` como riel verde claro, menú lateral con el ícono en una perilla redonda, recuadros `.kpi` con línea de color arriba, fila resaltada al pasar el mouse y ventanas (`.overlay`) con fondo verde desenfocado y entrada suave.
+- `#temaBtn` ahora es un interruptor (`role="switch"`, perilla con el ícono). El clic sigue igual: automático → claro → oscuro.
+- `nmAviso(texto, tipo)`: avisos en la esquina (✓ verde, ! rojo si empieza con «No se…», «Error», «Falta»…), barrita de tiempo, se pausan con el mouse y ✕. Reemplaza a `window.alert`; `confirm()` no cambió.
+- `emptyState()`: un clásico de `marca/clasicos/` en un círculo, «Aquí todavía no hay nada» o, si habla de filtros, «No encontramos coincidencias» + «Prueba con otro filtro o búsqueda».
+- El logo de la franja de arriba del menú es siempre el verde (la franja es clara también en modo oscuro).
+- Prueba local sin entrar: vista previa «peso» (puerto 8770) y, en la consola, `aplicarDatos({egresos:[…]})` + ocultar `#loginOverlay` + `render()`.

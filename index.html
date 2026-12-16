@@ -1333,6 +1333,81 @@ html.tema-oscuro thead th.sortable:hover{background:#2C6656}
 #sidenav button:hover{background:rgba(218,241,222,.12);color:#fff}
 #sidenav button.on,#sidenav button.on:hover{background:#DAF1DE;color:#051F20}
 .sidebar .side-foot{color:rgba(218,241,222,.6);border-top-color:rgba(218,241,222,.14)}
+/* ===== V314 · Estética del Portal / Panel (botones píldora, interruptor de tema, menú con perillas, recuadros, ventanas, avisos y vacíos) ===== */
+/* Botones píldora (las listas desplegables siguen con esquinas suaves) */
+.btn,.xbtn,.tb-tools .colmenu-btn,.tb-tools .xbtn,.hamb{border-radius:999px}
+.btn{transition:background .15s,border-color .15s,transform .15s,box-shadow .15s}
+.btn:not(.icon-only):not(.primary):not(.ghost){background:var(--verde-100);border-color:var(--verde-300);color:var(--verde-800)}
+.btn:not(.icon-only):not(.primary):not(.ghost):hover{background:#CBEAD2;border-color:#6F9A7D;transform:translateY(-1px);box-shadow:0 6px 14px rgba(35,83,71,.14)}
+.btn.primary{font-family:var(--display);letter-spacing:.02em}
+.btn.primary:hover{background:#2E6B5A;border-color:#2E6B5A;transform:translateY(-1px);box-shadow:0 6px 16px rgba(35,83,71,.28)}
+.btn.icon-only:hover,.btn.ghost:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(35,83,71,.14);border-color:var(--verde-300)}
+.btn:active,.btn:disabled{transform:none!important;box-shadow:none!important}
+html.tema-oscuro .btn:not(.icon-only):not(.primary):not(.ghost){background:#123630;border-color:var(--verde-700);color:var(--verde-100)}
+html.tema-oscuro .btn:not(.icon-only):not(.primary):not(.ghost):hover{background:#1D4A41;border-color:var(--verde-300)}
+html.tema-oscuro .btn.primary:hover{background:#A9CDB4;border-color:#A9CDB4;color:#051F20}
+select{border-radius:12px}
+select:focus,.search input:focus,.field input:focus{outline:none;border-color:var(--verde-700);box-shadow:0 0 0 3px rgba(35,83,71,.15)}
+@supports (appearance:base-select){
+  select{appearance:base-select}
+  select::picker-icon{display:none}
+  select::picker(select){appearance:base-select;border:1px solid var(--verde-300);border-radius:12px;padding:4px;background:var(--surface);box-shadow:0 14px 34px rgba(5,31,32,.18)}
+  select option{border-radius:8px;padding:6px 10px}
+  select option:checked{background:var(--verde-100);color:var(--verde-800);font-weight:600}
+  select option:hover{background:rgba(142,182,155,.22)}
+  html.tema-oscuro select option:checked{background:var(--verde-700);color:#fff}
+}
+/* Interruptor claro / oscuro */
+#temaBtn.tema-sw{position:relative;width:58px;height:32px;border-radius:999px;border:1px solid var(--verde-300);background:var(--verde-100);padding:0;flex:none;box-shadow:none;transform:none;transition:background .2s,border-color .2s}
+#temaBtn .tema-sw-k{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;color:#B7791F;display:grid;place-items:center;box-shadow:0 2px 6px rgba(5,31,32,.25);transition:transform .25s cubic-bezier(.2,.8,.3,1),background .2s,color .2s}
+#temaBtn .tema-sw-k svg{width:14px;height:14px}
+#temaBtn.tema-sw[aria-checked="true"]{background:var(--verde-950);border-color:var(--verde-700)}
+#temaBtn.tema-sw[aria-checked="true"] .tema-sw-k{transform:translateX(26px);background:var(--verde-300);color:var(--verde-950)}
+/* Pestañas segmentadas */
+.seg{border-radius:999px;padding:4px;gap:3px;background:var(--verde-100);border-color:var(--verde-300)}
+.seg button{border-radius:999px;color:var(--verde-800)}
+.seg button:hover:not(.on){background:rgba(35,83,71,.08)}
+.seg button.on{background:var(--verde-700);color:#fff;box-shadow:0 2px 8px rgba(35,83,71,.3)}
+html.tema-oscuro .seg{background:#123630;border-color:var(--verde-700)}
+html.tema-oscuro .seg button{color:var(--verde-100)}
+html.tema-oscuro .seg button.on{background:var(--verde-300);color:var(--verde-950)}
+/* Menú lateral: píldoras con el ícono en una perilla */
+#sidenav button{border-radius:999px;padding:5px 12px 5px 5px;gap:10px}
+#sidenav button .nav-ic{width:32px;height:32px;border-radius:50%;background:rgba(218,241,222,.10);transition:background .15s,color .15s,transform .18s}
+#sidenav button .nav-ic svg{width:17px;height:17px}
+#sidenav button.on .nav-ic{background:var(--verde-700);color:#fff}
+body.nav-rail #sidenav button{border-radius:16px;padding:6px 2px 7px}
+/* Recuadros de números: línea de color arriba */
+.kpi{overflow:hidden}
+.kpi::before{left:0;right:0;top:0;bottom:auto;width:auto;height:4px;border-radius:0;background:linear-gradient(90deg,var(--verde-700),var(--verde-300))}
+/* Tablas: fila resaltada al pasar el mouse */
+tbody tr{transition:background .12s}
+tbody tr:hover>td{background-color:rgba(142,182,155,.16)}
+/* Ventanas emergentes: fondo verde con desenfoque y entrada suave */
+.overlay{background:rgba(5,31,32,.48);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.overlay.show>.modal{border-radius:18px;animation:nmModalEntra .26s cubic-bezier(.2,.8,.3,1)}
+.modal-actions .btn{border-radius:999px}
+@keyframes nmModalEntra{from{opacity:0;transform:translateY(14px) scale(.97)}}
+/* Avisos en la esquina */
+#nmAvisos{position:fixed;right:20px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:10000;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.nm-av{position:relative;pointer-events:auto;display:flex;align-items:center;gap:10px;min-width:240px;max-width:min(380px,calc(100vw - 28px));padding:11px 12px 13px;border-radius:14px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-left:5px solid var(--verde-700);box-shadow:0 14px 34px rgba(5,31,32,.18);font-size:14px;line-height:1.4;overflow:hidden;animation:nmAvEntra .28s cubic-bezier(.2,.8,.3,1);white-space:pre-line}
+.nm-av i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--display);font-style:normal;background:var(--verde-700);color:#fff}
+.nm-av span{flex:1}
+.nm-av button{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.nm-av button:hover{background:var(--field,rgba(142,182,155,.2))}
+.nm-av u{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--verde-300);transform-origin:left;animation:nmAvBarra linear forwards}
+.nm-av:hover u{animation-play-state:paused}
+.nm-av.err{border-left-color:#C0392B}.nm-av.err i{background:#C0392B}.nm-av.err u{background:#E8A49C}
+.nm-av.fuera{opacity:0;transform:translateX(30px);transition:opacity .25s,transform .25s}
+@keyframes nmAvEntra{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@keyframes nmAvBarra{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (max-width:900px){#nmAvisos{left:14px;right:14px;align-items:stretch}.nm-av{max-width:none}}
+/* Pantallas vacías con un clásico de la marca */
+.empty .vacio-img{display:block;width:112px;height:112px;margin:0 auto 12px;border-radius:50%;overflow:hidden;border:4px solid var(--verde-100);box-shadow:0 6px 18px rgba(5,31,32,.12);background:var(--verde-100)}
+.empty .vacio-img img{width:100%;height:100%;object-fit:cover;display:block}
+.empty .vacio-pista{display:block;font-size:12.5px;margin-top:4px;color:var(--muted)}
+html.tema-oscuro .empty .vacio-img{border-color:var(--verde-700)}
+@media (prefers-reduced-motion:reduce){.nm-av u,.overlay.show>.modal{animation:none}}
 </style>
 <!-- Vista previa al compartir el enlace (WhatsApp, Facebook, Telegram) -->
 <meta name="description" content="Ingresos, gastos, planillas, proveedores e inversiones en un solo lugar.">
@@ -1670,7 +1745,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V313";
+const APP_VERSION = "V314";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -4129,7 +4204,27 @@ function stBadge(e){ const s=String(e||"").toLowerCase();
   if(s.includes("inactiv")||s.includes("retir")) return '<span class="st inactivo">Inactivo</span>';
   return e? `<span class="tag">${esc(e)}</span>`:'<span class="zero">–</span>'; }
 function mesES(m){ const i=monthIdx(m); return i>=0?MONTH_ES_LONG[i]:(m||"–"); }
-function emptyState(msg){ const M=window.NUMMEROS_MARCA; return `<div class="empty"><div class="ico">${M?M.icono("reporte",_esOscuro()?"dark":"light","Sin registros"):"◍"}</div><b>Sin registros</b>${msg||"No hay datos para los filtros actuales."}</div>`; }
+/* ============================================================
+   V314 · Avisos en la esquina (reemplazan a alert; confirm no cambia)
+   ============================================================ */
+function nmAviso(texto,tipo){
+  const t=String(texto==null?"":texto).trim(); if(!t) return;
+  if(!tipo) tipo=/^(no se|no pud|no hay|error|falta|solo el|solo un|primero|escribe|elige|selecciona|la librer|abre la|⚠)/i.test(t)?"err":"ok";
+  let cont=document.getElementById("nmAvisos"); if(!cont){ cont=document.createElement("div"); cont.id="nmAvisos"; cont.setAttribute("aria-live","polite"); document.body.appendChild(cont); }
+  while(cont.children.length>=4) cont.firstChild.remove();
+  const ms=Math.min(12000,Math.max(3500,t.length*60));
+  const el=document.createElement("div"); el.className="nm-av "+tipo; el.setAttribute("role",tipo==="err"?"alert":"status");
+  el.innerHTML='<i>'+(tipo==="err"?"!":"✓")+'</i><span></span><button type="button" aria-label="Cerrar">×</button><u style="animation-duration:'+ms+'ms"></u>';
+  el.querySelector("span").textContent=t;
+  const quitar=()=>{ if(el._fuera) return; el._fuera=1; el.classList.add("fuera"); setTimeout(()=>el.remove(),260); };
+  el.querySelector("button").onclick=quitar; el.querySelector("u").addEventListener("animationend",quitar);
+  cont.appendChild(el);
+}
+window.alert=function(m){ nmAviso(m); };
+function emptyState(msg){   // V314: un clásico de la marca en un círculo, con un título amable
+  const m=msg||"No hay datos para los filtros actuales.", filtro=/filtr|busca|coincid/i.test(m.replace(/<[^>]+>/g,""));
+  const img=filtro?"arquimedes-pensando.jpg":"euclides-lentes.jpg";
+  return `<div class="empty"><span class="vacio-img"><img src="marca/clasicos/${img}" alt="" loading="lazy"></span><b>${filtro?"No encontramos coincidencias":"Aquí todavía no hay nada"}</b>${m}${filtro?'<span class="vacio-pista">Prueba con otro filtro o búsqueda.</span>':""}</div>`; }
 function esearch(id,ph,val){ return `<div class="search">
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
   <input id="${id}" placeholder="${ph}" value="${esc(val||"")}" autocomplete="off"></div>`; }
@@ -12498,6 +12593,7 @@ function marcaLogos(){
   const osc=temaOscuro();
   document.querySelectorAll('img[src*="marca/logos/"]').forEach(img=>{
     if(img.id==="loginLogoWhite") return;                 // panel de la foto: siempre claro
+    if(img.closest(".side-top")){ const s0=img.getAttribute("src"), p0=s0.replace("-claro.svg","-principal.svg"); if(p0!==s0) img.setAttribute("src",p0); return; }   // V314: la franja del logo es clara también en oscuro
     const s=img.getAttribute("src"); const n=osc? s.replace("-principal.svg","-claro.svg") : s.replace("-claro.svg","-principal.svg");
     if(n!==s) img.setAttribute("src",n);
   });
@@ -12509,7 +12605,8 @@ function aplicarTema(rerender){
   temaColores();
   try{ if(window.Chart&&Chart.defaults){ Chart.defaults.color=osc?"#8EB69B":"#557363"; Chart.defaults.borderColor=osc?"#163832":"#DAF1DE"; } }catch(_){}
   const mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.setAttribute("content", osc?"#051F20":"#F4FAF5");
-  const b=$("#temaBtn"); if(b){ b.innerHTML=_icoTema[t]; b.title=_txtTema[t]+" · toca para cambiar"; b.setAttribute("aria-label",_txtTema[t]); }
+  const b=$("#temaBtn"); if(b){ b.className="tema-sw"; b.setAttribute("role","switch"); b.setAttribute("aria-checked",osc?"true":"false");   // V314: interruptor con perilla (el clic sigue: automático → claro → oscuro)
+    b.innerHTML='<span class="tema-sw-k">'+_icoTema[t]+'</span>'; b.title=_txtTema[t]+" · toca para cambiar"; b.setAttribute("aria-label",_txtTema[t]); }
   marcaLogos();
   if(rerender){ try{ if(!$("#loginOverlay").classList.contains("show")) render(); }catch(_){} }
 }

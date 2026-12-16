@@ -1417,6 +1417,8 @@ html.tema-oscuro .empty .vacio-img{border-color:var(--verde-700)}
 html.tema-oscuro .btn,html.tema-oscuro .btn.primary,html.tema-oscuro .btn.ghost,html.tema-oscuro .filt-btn,html.tema-oscuro .tb-tools .colmenu-btn,html.tema-oscuro .tb-tools .xbtn{background:#123630;border-color:var(--verde-700);color:var(--verde-100)}
 html.tema-oscuro .btn:hover,html.tema-oscuro .btn.primary:hover,html.tema-oscuro .btn.ghost:hover,html.tema-oscuro .filt-btn:hover,html.tema-oscuro .tb-tools .colmenu-btn:hover,html.tema-oscuro .tb-tools .xbtn:hover{background:#1D4A41;border-color:var(--verde-300);color:var(--verde-100)}
 html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var(--verde-300);border-color:var(--verde-300);color:var(--verde-950)}
+.pr-xin{background:var(--field);border:1px solid var(--border);border-radius:10px;padding:7px 11px;font:inherit;font-size:13px;color:var(--text);min-height:34px;min-width:0}
+.pr-xin:focus{outline:none;border-color:var(--verde-700);box-shadow:0 0 0 3px rgba(35,83,71,.15)}
 /* ===== V319 · Más espacio útil, menú solo con íconos, logo integrado, versión discreta y login con foto ===== */
 /* número de versión: pequeño y discreto */
 .sidebar .ver{font:600 9px/1.4 var(--mono)!important;padding:1px 5px!important;border-radius:6px!important;background:transparent!important;color:rgba(218,241,222,.5)!important;border:1px solid rgba(218,241,222,.18)!important;box-shadow:none!important;letter-spacing:0!important;margin-left:auto}
@@ -1606,10 +1608,10 @@ html.tema-oscuro .overlay.login .login-card.glass{background:rgba(11,43,38,.84)!
         <div class="login-loading" id="loginLoading">
           <div class="spin"></div>
           <div class="ll-txt">Accediendo<span class="ll-dots"></span></div>
-          <div class="ll-sub">Cargando tu información financiera desde Google Sheets. Esto puede tardar unos segundos…</div>
+          <div class="ll-sub">Preparando tu información financiera. Esto puede tardar unos segundos…</div>
           <div class="ll-bar"></div>
         </div>
-        <p class="login-note">Tus datos viven en un Google Sheet privado. Solo se muestran tras validar tu clave; nunca se guardan en el navegador ni en el código.</p>
+        <p class="login-note">Tus datos están protegidos: solo se muestran después de validar tu correo y tu clave.</p>
       </div>
       <div class="login-pie"><b>NUMMEROS</b> by CONTAX · Sistemas a la medida de tu empresa.</div>
     </div>
@@ -1793,7 +1795,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V319";
+const APP_VERSION = "V320";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -2774,8 +2776,8 @@ function render(){
    Los ajustes se guardan en Firebase (config/presupuesto).
    ============================================================ */
 let NM_PRESU=null;
-function presuCargar(){ if(NM_PRESU||!nmFbActivo()) return; NM_PRESU={ajustes:{},guardados:{},ajMeta:{}}; NMFB.cfgGet("presupuesto").then(d=>{ NM_PRESU={ajustes:(d&&d.ajustes)||{},guardados:(d&&d.guardados)||{},ajMeta:(d&&d.ajMeta)||{}}; if(STATE.section==="resumen") render(); }).catch(()=>{}); }
-function presuGuardar(){ if(!nmFbActivo()||!NM_PRESU) return; nmAjGuardar("presupuesto",{ajustes:NM_PRESU.ajustes,guardados:NM_PRESU.guardados||{},ajMeta:NM_PRESU.ajMeta||{}}); }
+function presuCargar(){ if(NM_PRESU||!nmFbActivo()) return; NM_PRESU={ajustes:{},guardados:{},ajMeta:{},extras:{}}; NMFB.cfgGet("presupuesto").then(d=>{ NM_PRESU={ajustes:(d&&d.ajustes)||{},guardados:(d&&d.guardados)||{},ajMeta:(d&&d.ajMeta)||{},extras:(d&&d.extras)||{}}; if(STATE.section==="resumen") render(); }).catch(()=>{}); }
+function presuGuardar(){ if(!nmFbActivo()||!NM_PRESU) return; nmAjGuardar("presupuesto",{ajustes:NM_PRESU.ajustes,guardados:NM_PRESU.guardados||{},ajMeta:NM_PRESU.ajMeta||{},extras:NM_PRESU.extras||{}}); }
 /* V223: «Comparar»: el presupuesto GUARDADO de un mes contra lo realmente pagado ese mes (caja), por cuenta analítica */
 function renderPresuComparar(pre, mopts, MES){
   const G=(NM_PRESU&&NM_PRESU.guardados)||{}, meses=Object.keys(G).sort().reverse();
@@ -2840,7 +2842,7 @@ function renderPresuComparar(pre, mopts, MES){
       <label class="mini" style="display:flex;gap:8px;align-items:center">Presupuesto guardado <span class="select-wrap"><select id="prCmpMes">${meses.map(m=>{ const [y,mm]=m.split("-").map(Number); return `<option value="${m}"${m===STATE.presuCmp?" selected":""}>${MES[mm-1]} ${y}</option>`; }).join("")}</select></span></label>
       <span class="mini">guardado el ${esc(String(snap.fecha||"").slice(0,10).split("-").reverse().join("/"))}${snap.por?" por "+esc(snap.por):""}</span>
       <span class="mini" style="margin-left:auto">Agrupar por</span><div class="seg" id="prAgr">${[["gr","Grupo"],["cp","Cuenta principal"],["no","Sin agrupar"]].map(([v,t])=>`<button data-a="${v}"${agr===v?' class="on"':""}>${t}</button>`).join("")}</div>
-      ${agr!=="no"?'<button class="btn" id="prCerrTodo">Contraer todo</button><button class="btn" id="prAbrTodo">Expandir todo</button>':""}</div>
+      ${agr!=="no"?'<button class="btn" id="prAbrTodo">Desplegar</button><button class="btn" id="prCerrTodo">Contraer</button>':""}</div>
     <div class="grid kpis">
       ${kpi("Presupuestado",p2(tb,tbA),MES[tMi]+" "+ty,"#235347","◇")}
       ${kpi("Gastado (pagado)",p2(tr,trA),"en "+MES[tMi]+" "+ty,"#163832","◆")}
@@ -2956,9 +2958,14 @@ function renderPresupuesto(pre){
   // V315: una cuenta copiada de otro presupuesto que este mes no tiene pagos igual aparece (con su grupo)
   { const pf=STATE.presuMes+"|", am=(NM_PRESU&&NM_PRESU.ajMeta)||{}, hay=new Set(Object.values(L).map(o=>o.ca));
     Object.keys(aj).forEach(k=>{ if(k.indexOf(pf)!==0) return; const ca=k.slice(pf.length), m=am[k]; if(!hay.has(ca)&&m){ get(m.gr||"(sin grupo)",m.cp||"(sin cuenta principal)",ca); hay.add(ca); } }); }
+  // V320: partidas extra del mes (ej. bono de fin de año): se suman ENCIMA del presupuesto de su cuenta
+  const EXT=((NM_PRESU&&NM_PRESU.extras)||{})[STATE.presuMes]||[];
+  EXT.forEach(x=>{ let o=Object.values(L).find(y=>y.ca===x.ca); if(!o) o=get(x.gr||"Partidas extra",x.cp||"(sin cuenta principal)",x.ca||x.con||"(sin cuenta)");
+    o.extra=(o.extra||0)+(+x.v||0)*fx; o.extraA=(o.extraA||0)+(+x.v||0)*fxA; });
   const lista=Object.values(L).map(o=>{ o.prom=(o.ref[0]+o.ref[1]+o.ref[2])/3; const a=aj[ak(o)]; o.aj=(a!=null); o.bud=(a!=null)?(+a*fx):Math.max(o.prom,o.presu,o.sinPago); o.tot=o.bud+o.pend;
-    o.promA=(o.refA[0]+o.refA[1]+o.refA[2])/3; o.budA=(a!=null)?(+a*fxA):[[o.prom,o.promA],[o.presu,o.presuA],[o.sinPago,o.sinPagoA]].reduce((x,y)=>y[0]>x[0]?y:x)[1]; o.totA=o.budA+o.pendA; return o; })
-    .filter(o=>o.prom||o.pend||o.presu||o.aj||o.lista).sort((a,b)=>String(a.gr).localeCompare(String(b.gr))||b.tot-a.tot);
+    o.promA=(o.refA[0]+o.refA[1]+o.refA[2])/3; o.budA=(a!=null)?(+a*fxA):[[o.prom,o.promA],[o.presu,o.presuA],[o.sinPago,o.sinPagoA]].reduce((x,y)=>y[0]>x[0]?y:x)[1]; o.totA=o.budA+o.pendA;
+    o.base=o.bud; o.baseA=o.budA; if(o.extra){ o.bud+=o.extra; o.budA+=o.extraA; o.tot=o.bud+o.pend; o.totA=o.budA+o.pendA; } return o; })
+    .filter(o=>o.prom||o.pend||o.presu||o.aj||o.lista||o.extra).sort((a,b)=>String(a.gr).localeCompare(String(b.gr))||b.tot-a.tot);
   const T=k=>lista.reduce((s,o)=>s+(+o[k]||0),0);
   const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
   const mopts=[]; for(let k=0;k<=12;k++){ const d=new Date(yNow,mNow+k,1); const v=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); mopts.push(`<option value="${v}"${v===STATE.presuMes?" selected":""}>${MES[d.getMonth()]} ${d.getFullYear()}</option>`); }
@@ -2972,7 +2979,7 @@ function renderPresupuesto(pre){
   const sumaFila=(t,lbl,cls,attr,pad,abierto)=>`<tr class="${cls}" ${attr} style="cursor:pointer"><td style="text-align:left;padding-left:${pad}px"><span class="pnl-caret ${abierto?"open":""}">▶</span> <b>${esc(lbl)}</b></td>${t.ref.map((v,i)=>`<td>${v?p2(v,t.refA[i]):""}</td>`).join("")}<td><b>${p2(t.prom,t.promA)}</b></td><td>${t.lista?p2(t.lista,t.listaA):""}</td><td><b>${p2(t.bud,t.budA)}</b></td><td>${t.pend?p2(t.pend,t.pendA):""}</td><td><b>${p2(t.tot,t.totA)}</b></td></tr>`;
   const filaCa=(o,pad,sub)=>{ const n=lista.indexOf(o); return `<tr><td style="text-align:left;padding-left:${pad}px">${esc(o.ca)}${sub?`<span class="sub2">${esc(sub)}</span>`:""}</td>
       ${o.ref.map((v,i)=>v?_prDet(n,i,v,o.refA[i]):'<td><span class="zero">–</span></td>').join("")}<td><b>${p2(o.prom,o.promA)}</b></td>${o.lista?`<td class="pr-lc" data-o="${n}" title="Ver y editar en la Lista de Costos">${p2(o.lista,o.listaA)}</td>`:'<td><span class="zero">–</span></td>'}
-      <td><input class="pr-in${o.aj?" pr-aj":""}" data-ca="${esc(o.ca)}" value="${Math.round(o.bud)}" inputmode="decimal" title="${o.aj?"Ajustado a mano":"Sugerido: promedio (o lo presupuestado si es mayor)"}">${o.aj?`<button class="btn ghost pr-rst" data-ca="${esc(o.ca)}" title="Volver al promedio">↻</button>`:""}${pAlt(o.budA)}</td>
+      <td><input class="pr-in${o.aj?" pr-aj":""}" data-ca="${esc(o.ca)}" value="${Math.round(o.base)}" inputmode="decimal" title="${o.aj?"Ajustado a mano":"Sugerido: promedio (o lo presupuestado si es mayor)"}">${o.aj?`<button class="btn ghost pr-rst" data-ca="${esc(o.ca)}" title="Volver al promedio">↻</button>`:""}${o.extra?`<span class="sub2" style="color:var(--verde-700)">+ extra ${p2(o.extra,o.extraA)}</span>`:""}${pAlt(o.budA)}</td>
       ${o.pend?_prDet(n,"p",o.pend,o.pendA):'<td><span class="zero">–</span></td>'}<td><b>${p2(o.tot,o.totA)}</b></td></tr>`; };
   const rango=g=>/^activo/i.test(g)?1:(/^sin clasificar/i.test(g)?2:(/^en la lista/i.test(g)?3:0));
   const pdfF=[];   // V266: el PDF lleva las mismas filas que se ven en pantalla
@@ -3008,7 +3015,19 @@ function renderPresupuesto(pre){
       ${kpi("Total presupuesto del mes",p2(T("tot"),T("totA")),"presupuesto + cuentas por pagar","#163832","=")}
       ${kpi("Promedio mensual real",p2(T("prom"),T("promA")),"pagado en "+refTxt,"#8EB69B","≈")}
     </div>
-    <div class="card"><div class="head"><h3>Presupuesto de ${MES[tMi]} ${ty}</h3><span class="mini">${CUR} · los valores se pueden cambiar</span><div class="spacer" style="flex:1"></div><button class="btn ghost" id="prAbrir">Abrir todo</button><button class="btn ghost" id="prCerrar">Cerrar todo</button></div>
+    ${(()=>{ const rhAct=Array.isArray(STATE.rrhh)?STATE.rrhh.filter(rrhhIsAct):[];
+      const sMes=rhAct.reduce((a,r)=>{ const v=+r.sf||0; return a+(String(r.moneda||"").toUpperCase().includes("BOB")?(RATE?v/RATE:0):v); },0);
+      STATE._prSueldo={v:Math.round(sMes*100)/100,n:rhAct.length,ca:(Object.values(L).find(o=>/^bono/i.test(o.ca))||{}).ca||"Bonos"};
+      return `<div class="card" id="prExtras"><div class="head"><h3>Partidas extra de ${MES[tMi]}</h3><span class="mini">pagos que no se repiten cada mes (ej. bono de fin de año): se suman encima del presupuesto de su cuenta · montos en USD</span></div>
+      ${EXT.length?`<table class="pr-tbl no-gs" style="margin-bottom:10px"><thead><tr><th style="text-align:left">Concepto</th><th style="text-align:left">Cuenta</th><th>Monto (USD)</th><th style="width:44px"></th></tr></thead><tbody>${EXT.map((x,i)=>`<tr><td style="text-align:left">${esc(x.con)}</td><td style="text-align:left">${esc(x.ca)}</td><td class="num">$${f2(+x.v||0)}</td><td><button class="btn icon-only pr-xdel" data-i="${i}" title="Quitar" aria-label="Quitar">✕</button></td></tr>`).join("")}</tbody></table>`:""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input class="pr-xin" id="prXcon" placeholder="Concepto (ej. Bono fin de año)" style="flex:2 1 220px">
+        <input class="pr-xin" id="prXca" list="prXcaL" placeholder="Cuenta (ej. Bonos)" style="flex:1 1 160px"><datalist id="prXcaL">${[...new Set(Object.values(L).map(o=>o.ca))].sort().map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+        <input class="pr-xin" id="prXv" inputmode="decimal" placeholder="Monto USD" style="flex:0 1 130px">
+        <button class="btn" id="prXadd">+ Agregar</button>
+        ${sMes?`<button class="btn" id="prXsueldo" title="Llena el monto con la suma del sueldo fijo de cada persona activa en RRHH">1 sueldo por persona (${rhAct.length} personas · $${f2(sMes)})</button>`:""}
+      </div></div>`; })()}
+    <div class="card"><div class="head"><h3>Presupuesto de ${MES[tMi]} ${ty}</h3><span class="mini">${CUR} · los valores se pueden cambiar</span><div class="spacer" style="flex:1"></div><button class="btn ghost" id="prAbrir">Desplegar</button><button class="btn ghost" id="prCerrar">Contraer</button></div>
       <p class="section-intro">La columna <b>Presupuesto</b> se llena sola con el <b>promedio de lo pagado</b> en ${refTxt}, ${STATE.resBase==="caja"?"según el mes en que se pagó":"repartido en los meses a los que corresponde (<b>Meses a Distribuir</b> del gasto)"} (o con lo <b>Presupuestado</b> registrado en Egresos si es mayor). Cámbiala si quieres ajustar algo: queda guardada para ese mes. Haz clic en el monto de un mes o de <b>Cuentas por pagar</b> para ver sus pagos, y en un pago para editarlo. Haz clic en la <b>Lista de Costos</b> de una cuenta para editar ese costo. <b>Cuentas por pagar</b> son los egresos en estado <b>Pendiente</b> hasta ${MES[tMi]}. <b>Presupuesto + Cuentas por pagar = Total presupuesto del mes.</b> No incluye Traspasos Internos. <b>Lista de Costos</b> es solo para comparar: muestra lo esperado al mes según la Lista, en la cuenta donde más se le pagó a cada proveedor, y no cambia el Presupuesto, salvo los costos de plataforma sin pagos en Egresos (como Bridge), que entran con el monto de la Lista.</p>
       <p class="section-intro"><b>Incluye los Pagos Externos</b> (lo que pagaron los socios): ${extTit.map((t,i)=>`${t} <b>${pMoney(extM[i])}</b>`).join(" · ")}. Ya están sumados en cada cuenta, porque es lo que se gastó. La devolución al socio no se vuelve a contar como gasto.</p>
       <div class="tbl-scroll sticky-head" id="prScroll"><table class="pr-tbl"><thead><tr class="pr-g"><th rowspan="2" style="text-align:left;vertical-align:bottom">Cuenta</th><th colspan="4" class="pr-sep">${grTit}</th><th class="pr-sep">Comparación</th><th colspan="3" class="pr-sep">Presupuesto de ${MES[tMi]}</th></tr>
@@ -3035,6 +3054,14 @@ function renderPresupuesto(pre){
     const v=parseFloat(String(inp.value).replace(/[^0-9.\-]/g,"")); const k=STATE.presuMes+"|"+inp.dataset.ca;
     if(isNaN(v)) delete NM_PRESU.ajustes[k]; else NM_PRESU.ajustes[k]=v/fx; presuGuardar(); render(); }));
   document.querySelectorAll(".pr-rst").forEach(b=>b.addEventListener("click",()=>{ if(!NM_PRESU) return; delete NM_PRESU.ajustes[STATE.presuMes+"|"+b.dataset.ca]; presuGuardar(); render(); }));
+  { const ad=$("#prXadd"); if(ad) ad.addEventListener("click",()=>{ if(!NM_PRESU) return;
+      const con=$("#prXcon").value.trim(), ca=$("#prXca").value.trim()||con, v=parseFloat(String($("#prXv").value).replace(/,/g,".").replace(/[^0-9.\-]/g,""));
+      if(!con||!(v>0)){ alert("Falta el concepto o el monto."); return; }
+      const o=Object.values(L).find(y=>y.ca===ca); NM_PRESU.extras=NM_PRESU.extras||{};
+      (NM_PRESU.extras[STATE.presuMes]=NM_PRESU.extras[STATE.presuMes]||[]).push({con,ca,v:Math.round(v*100)/100,gr:o?o.gr:"Partidas extra",cp:o?o.cp:""});
+      presuGuardar(); render(); });
+    const bs=$("#prXsueldo"), S=STATE._prSueldo; if(bs&&S) bs.addEventListener("click",()=>{ if(!$("#prXcon").value.trim()) $("#prXcon").value="Bono fin de año (1 sueldo por persona)"; if(!$("#prXca").value.trim()) $("#prXca").value=S.ca; $("#prXv").value=S.v; });
+    document.querySelectorAll(".pr-xdel").forEach(b=>b.addEventListener("click",()=>{ const A=NM_PRESU&&NM_PRESU.extras&&NM_PRESU.extras[STATE.presuMes]; if(!A) return; const x=A[+b.dataset.i]; if(!x||!confirm("¿Quitar «"+x.con+"» del presupuesto de "+MES[tMi]+"?")) return; A.splice(+b.dataset.i,1); presuGuardar(); render(); })); }
   { const bd=$("#prDuplicar"); if(bd) bd.addEventListener("click",()=>{ const m=$("#prCopiaDe").value, G=NM_PRESU&&NM_PRESU.guardados&&NM_PRESU.guardados[m]; if(!G||!G.items) return;
       const [y,mm]=m.split("-").map(Number), nom=MES[mm-1]+" "+y, n=Object.keys(G.items).length;
       if(!confirm("Se copiarán los "+n+" montos del presupuesto guardado de "+nom+" como punto de partida de "+MES[tMi]+" "+ty+".\n\n• Cada monto queda como «puesto a mano»: lo puedes cambiar, o volver al promedio con ↻.\n• Las cuentas que no estaban en "+nom+" siguen con el cálculo automático.\n\n¿Continuar?")) return;
@@ -3787,10 +3814,12 @@ function applyFsList(){
   if(!head){ head=document.createElement("div"); head.className="head"; head.innerHTML="<h3>Vista ampliada</h3>"; card.insertBefore(head, card.firstChild); }
   if(!head.querySelector(".fs-close")){
     const cb=document.createElement("button");
-    cb.className="btn fs-close"; cb.type="button"; cb.innerHTML="✕ Cerrar"; cb.title="Cerrar (Esc)";
+    cb.className="btn icon-only fs-close"; cb.type="button"; cb.innerHTML="✕"; cb.title="Cerrar (Esc)"; cb.setAttribute("aria-label","Cerrar");
     cb.addEventListener("click",e=>{ e.stopPropagation(); STATE._fsList=null; render(); });
     head.appendChild(cb);
   }
+  // V320: en pantalla completa también se ve Devengado / Caja (Resumen P&L)
+  { const rb=$("#resBase"); if(rb && !card.contains(rb)){ rb.style.marginLeft="auto"; rb.style.marginRight="8px"; head.insertBefore(rb, head.querySelector(".fs-close")); } }
   // trae la barra de búsqueda/filtros que está justo antes de esta lista (no la de otra tarjeta)
   let el=card.previousElementSibling, tb=null;
   while(el && !el.classList.contains("card")){ if(el.classList.contains("toolbar")){ tb=el; break; } el=el.previousElementSibling; }
@@ -5491,7 +5520,7 @@ function renderRRHH(){
       const c=RRHH_CHARTS[STATE.rhChartFull];
       app.innerHTML=`<div class="fs-overlay">
         <div class="fs-bar"><h3 style="margin:0">${esc(c.title)} <span class="mini" style="font-weight:400">${esc(c.sub||"")}</span></h3>
-          <button class="btn" id="rhChartClose">✕ Cerrar</button></div>
+          <button class="btn icon-only" id="rhChartClose" title="Cerrar" aria-label="Cerrar">✕</button></div>
         <div class="chart-scroll">${c.entries.length?hbars(c.entries,c.color,money):emptyState()}</div></div>`;
       const cc=$("#rhChartClose"); if(cc) cc.addEventListener("click",()=>{STATE.rhChartFull=null;render();});
       return;
@@ -5724,7 +5753,7 @@ function renderRRHH(){
         <h3 style="margin:0">Costo de nómina · detalle <span class="mini" style="font-weight:400">(${fr.length} de ${rows.length})</span></h3>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <button class="btn btn-icon icon-only" id="rhPdf" title="Descargar PDF" aria-label="PDF">${svgPdf}</button>
-          <button class="btn" id="rhFsClose">✕ Cerrar pantalla completa</button>
+          <button class="btn icon-only" id="rhFsClose" title="Cerrar pantalla completa" aria-label="Cerrar">✕</button>
         </div>
       </div>
       ${toolbarHTML}
@@ -7779,7 +7808,7 @@ function archEmbed(u){ u=String(u||""); let m;
   return u; }
 function archAbrirAqui(a){
   const v=document.createElement("div"); v.className="arch-viewer"; v.setAttribute("role","dialog"); v.setAttribute("aria-label",a.nombre);
-  v.innerHTML=`<div class="av-bar"><h3>${esc(a.nombre)}</h3><a class="btn" target="_blank" rel="noopener" href="${esc(a.enlace)}">Abrir en pestaña nueva ↗</a><button class="btn" type="button" id="avClose">✕ Cerrar</button></div>
+  v.innerHTML=`<div class="av-bar"><h3>${esc(a.nombre)}</h3><a class="btn" target="_blank" rel="noopener" href="${esc(a.enlace)}">Abrir en pestaña nueva ↗</a><button class="btn icon-only" type="button" id="avClose" title="Cerrar" aria-label="Cerrar">✕</button></div>
     <iframe src="${esc(archEmbed(a.enlace))}" title="${esc(a.nombre)}" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
     <div class="av-note">Si el archivo no carga aquí, ábrelo en pestaña nueva: algunas páginas no permiten mostrarse dentro de otra, y Google pide tener la sesión iniciada en este navegador.</div>`;
   document.body.appendChild(v); document.body.classList.add("fs-abierto");

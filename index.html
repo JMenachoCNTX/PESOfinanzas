@@ -1452,8 +1452,12 @@ html.tema-oscuro .pf-chip.ok{background:#235347;color:#DAF1DE}
 html.tema-oscuro .pf-chip.atr{background:#4A1A16;color:#FFB4AB}
 html.tema-oscuro .pf-chip.hoy{background:#4A3A10;color:#FFE08A}
 /* V328: etiqueta «Anual» en el presupuesto */
-.pr-anual{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#FFF3C4;color:#7A5A00;border:1px solid #F2D675;font:700 10px/15px var(--display,inherit);letter-spacing:.02em;vertical-align:middle}
+.pr-frec{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font:700 10px/15px var(--display,inherit);letter-spacing:.02em;vertical-align:middle;border:1px solid}
+.pr-anual{background:#FFF3C4;color:#7A5A00;border-color:#F2D675}
+.pr-mensual{background:#DAF1DE;color:#163832;border-color:#8EB69B}
+.pr-otra{background:var(--field);color:var(--muted);border-color:var(--border)}
 html.tema-oscuro .pr-anual{background:#4A3A10;color:#FFE08A;border-color:#7A6320}
+html.tema-oscuro .pr-mensual{background:#235347;color:#DAF1DE;border-color:#3E7A68}
 /* V327: botón ↻ (volver al promedio) del presupuesto: chiquito y discreto */
 .pr-tbl .btn.pr-rst,.pr-tbl button.pr-rst{min-height:0!important;height:20px;width:20px;padding:0!important;margin-left:4px;border-radius:50%!important;font-size:11px!important;line-height:18px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;background:transparent!important;border:1px solid var(--border)!important;color:var(--muted)!important;box-shadow:none!important}
 .pr-tbl .btn.pr-rst:hover{background:var(--verde-100,#DAF1DE)!important;color:var(--verde-800,#163832)!important;border-color:var(--verde-300,#8EB69B)!important}
@@ -1835,7 +1839,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V328";
+const APP_VERSION = "V329";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -3017,8 +3021,10 @@ function renderPresupuesto(pre){
   if(!STATE.presuCpAb) STATE.presuCpAb=new Set();
   const cpDe=o=>prRubro(o.cp,o.ca), cpId=o=>o.gr+"|"+cpDe(o);
   const sumaFila=(t,lbl,cls,attr,pad,abierto)=>`<tr class="${cls}" ${attr} style="cursor:pointer"><td style="text-align:left;padding-left:${pad}px"><span class="pnl-caret ${abierto?"open":""}">▶</span> <b>${esc(lbl)}</b></td>${t.ref.map((v,i)=>`<td>${v?p2(v,t.refA[i]):""}</td>`).join("")}<td><b>${p2(t.prom,t.promA)}</b></td><td>${t.lista?p2(t.lista,t.listaA):""}</td><td><b>${p2(t.bud,t.budA)}</b></td><td>${t.pend?p2(t.pend,t.pendA):""}</td><td><b>${p2(t.tot,t.totA)}</b></td></tr>`;
-  const filaCa=(o,pad,sub)=>{ const n=lista.indexOf(o); const anual=(o.listaDet||[]).some(d=>/anual/i.test(String(d.it&&d.it.frec||"")));   // V328: costo anual según la Lista de Costos
-    return `<tr><td style="text-align:left;padding-left:${pad}px">${esc(o.ca)}${anual?'<span class="pr-anual" title="En la Lista de Costos figura con frecuencia Anual">Anual</span>':""}${sub?`<span class="sub2">${esc(sub)}</span>`:""}</td>
+  const filaCa=(o,pad,sub)=>{ const n=lista.indexOf(o); // V328/V329: frecuencia según la Lista de Costos: Mensual (verde), Anual (amarillo), otras (gris); sin etiqueta = poco recurrente / no está en la Lista
+    const frs=[...new Set((o.listaDet||[]).map(d=>{ const f=_normTxt(String(d.it&&d.it.frec||"")).trim(); return /anual/.test(f)&&!/semi|bi/.test(f)?"Anual":(/mensual/.test(f)&&!/bi|tri/.test(f)?"Mensual":(f?f.charAt(0).toUpperCase()+f.slice(1):"")); }).filter(Boolean))];
+    const etq=frs.map(f=>`<span class="pr-frec ${f==="Anual"?"pr-anual":(f==="Mensual"?"pr-mensual":"pr-otra")}" title="En la Lista de Costos figura con frecuencia ${esc(f)}">${esc(f)}</span>`).join("");
+    return `<tr><td style="text-align:left;padding-left:${pad}px">${esc(o.ca)}${etq}${sub?`<span class="sub2">${esc(sub)}</span>`:""}</td>
       ${o.ref.map((v,i)=>v?_prDet(n,i,v,o.refA[i]):'<td><span class="zero">–</span></td>').join("")}<td><b>${p2(o.prom,o.promA)}</b></td>${o.lista?`<td class="pr-lc" data-o="${n}" title="Ver y editar en la Lista de Costos">${p2(o.lista,o.listaA)}</td>`:'<td><span class="zero">–</span></td>'}
       <td><input class="pr-in${o.aj?" pr-aj":""}" data-ca="${esc(o.ca)}" value="${Math.round(o.base)}" inputmode="decimal" title="${o.aj?"Ajustado a mano":"Sugerido: promedio (o lo presupuestado si es mayor)"}">${o.aj?`<button class="btn ghost pr-rst" data-ca="${esc(o.ca)}" title="Volver al promedio">↻</button>`:""}${o.extra?`<span class="sub2" style="color:var(--verde-700)">+ extra ${p2(o.extra,o.extraA)}</span>`:""}${pAlt(o.budA)}</td>
       ${o.pend?_prDet(n,"p",o.pend,o.pendA):'<td><span class="zero">–</span></td>'}<td><b>${p2(o.tot,o.totA)}</b></td></tr>`; };

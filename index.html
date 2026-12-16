@@ -1827,7 +1827,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V324";
+const APP_VERSION = "V325";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -3084,16 +3084,19 @@ function renderPresupuesto(pre){
     presuGuardar(); alert("Presupuesto de "+MES[tMi]+" "+ty+" guardado ✓\nAl terminar el mes, entra a «Comparar con lo gastado»."); render(); });
   document.querySelectorAll(".pr-in").forEach(inp=>inp.addEventListener("change",()=>{ if(!NM_PRESU) NM_PRESU={ajustes:{}};
     const v=parseFloat(String(inp.value).replace(/[^0-9.\-]/g,"")); const k=STATE.presuMes+"|"+inp.dataset.ca;
-    if(isNaN(v)) delete NM_PRESU.ajustes[k]; else NM_PRESU.ajustes[k]=v/fx; presuGuardar(); render(); }));
-  document.querySelectorAll(".pr-rst").forEach(b=>b.addEventListener("click",()=>{ if(!NM_PRESU) return; delete NM_PRESU.ajustes[STATE.presuMes+"|"+b.dataset.ca]; presuGuardar(); render(); }));
+    if(isNaN(v)) delete NM_PRESU.ajustes[k]; else NM_PRESU.ajustes[k]=v/fx; presuGuardar();
+    // V325: la pantalla se queda donde estaba y, si pasaste a otra casilla con Tab o clic, sigues en ella
+    setTimeout(()=>{ const nx=document.activeElement, ca=(nx&&nx.classList&&nx.classList.contains("pr-in"))?nx.dataset.ca:null;
+      renderKeepScroll("#prScroll"); if(ca){ const el=[...document.querySelectorAll(".pr-in")].find(x=>x.dataset.ca===ca); if(el){ el.focus({preventScroll:true}); try{ el.select(); }catch(_){} } } },0); }));
+  document.querySelectorAll(".pr-rst").forEach(b=>b.addEventListener("click",()=>{ if(!NM_PRESU) return; delete NM_PRESU.ajustes[STATE.presuMes+"|"+b.dataset.ca]; presuGuardar(); renderKeepScroll("#prScroll"); }));
   { const ad=$("#prXadd"); if(ad) ad.addEventListener("click",()=>{ if(!NM_PRESU) return;
       const con=$("#prXcon").value.trim(), ca=$("#prXca").value.trim()||con, v=parseFloat(String($("#prXv").value).replace(/,/g,".").replace(/[^0-9.\-]/g,""));
       if(!con||!(v>0)){ alert("Falta el concepto o el monto."); return; }
       const o=Object.values(L).find(y=>y.ca===ca); NM_PRESU.extras=NM_PRESU.extras||{};
       (NM_PRESU.extras[STATE.presuMes]=NM_PRESU.extras[STATE.presuMes]||[]).push({con,ca,v:Math.round(v*100)/100,gr:o?o.gr:"Partidas extra",cp:o?o.cp:""});
-      presuGuardar(); render(); });
+      presuGuardar(); renderKeepScroll("#prScroll"); });
     const bs=$("#prXsueldo"), S=STATE._prSueldo; if(bs&&S) bs.addEventListener("click",()=>{ if(!$("#prXcon").value.trim()) $("#prXcon").value="Bono fin de año (1 sueldo por persona)"; if(!$("#prXca").value.trim()) $("#prXca").value=S.ca; $("#prXv").value=S.v; });
-    document.querySelectorAll(".pr-xdel").forEach(b=>b.addEventListener("click",()=>{ const A=NM_PRESU&&NM_PRESU.extras&&NM_PRESU.extras[STATE.presuMes]; if(!A) return; const x=A[+b.dataset.i]; if(!x||!confirm("¿Quitar «"+x.con+"» del presupuesto de "+MES[tMi]+"?")) return; A.splice(+b.dataset.i,1); presuGuardar(); render(); })); }
+    document.querySelectorAll(".pr-xdel").forEach(b=>b.addEventListener("click",()=>{ const A=NM_PRESU&&NM_PRESU.extras&&NM_PRESU.extras[STATE.presuMes]; if(!A) return; const x=A[+b.dataset.i]; if(!x||!confirm("¿Quitar «"+x.con+"» del presupuesto de "+MES[tMi]+"?")) return; A.splice(+b.dataset.i,1); presuGuardar(); renderKeepScroll("#prScroll"); })); }
   { const bd=$("#prDuplicar"); if(bd) bd.addEventListener("click",()=>{ const m=$("#prCopiaDe").value, G=NM_PRESU&&NM_PRESU.guardados&&NM_PRESU.guardados[m]; if(!G||!G.items) return;
       const [y,mm]=m.split("-").map(Number), nom=MES[mm-1]+" "+y, n=Object.keys(G.items).length;
       if(!confirm("Se copiarán los "+n+" montos del presupuesto guardado de "+nom+" como punto de partida de "+MES[tMi]+" "+ty+".\n\n• Cada monto queda como «puesto a mano»: lo puedes cambiar, o volver al promedio con ↻.\n• Las cuentas que no estaban en "+nom+" siguen con el cálculo automático.\n\n¿Continuar?")) return;

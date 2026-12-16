@@ -66,3 +66,9 @@ Incluye un widget para iPhone (app Scriptable) con un resumen.
 - Bancos → «Lead Bank (Peso Corp)»: gastos con Pagado desde = «Lead Bank - Peso Corporation» (cuenta de la empresa, no de un socio).
 - Lazo: 40 gastos con empresa puesta según las facturas (Cayman → Caimán, LLC/Delaware/EIN → LLC; regla `empLazo`: 420 USD → Caimán, 100 USD → LLC, para los cobros nuevos). H00170 (factura 26395, poder apostillado de la LLC para constituir la SRL) y H00202 (27559, apostillas y envío de Operating Agreement y Confirmation Letter) → LLC, confirmado por Jhonny. Sin decidir: H00258 (31672, Certificate of Good Standing).
 - Presupuesto ▸ Armar: «Duplicar el presupuesto de…» copia un presupuesto guardado a `ajustes` del mes (con `ajMeta` = grupo y cuenta principal); «↻ Todo automático» los borra.
+
+## V321 · Pagos del mes (16/12/2026)
+- Cuentas por Pagar ▸ «Pagos del mes» (pestaña por defecto): lista fija en `config/pagosFijos` {items, meses:{"AAAA-MM":{id:{monto,mon,fecha,por}}}}; si no existe se usa `PF_BASE` (alquiler, expensas, AXS, CRE, limpieza, materiales, BISA 1 y 2, Tesabiz, Manteca, agencia; bonos el 15 y sueldos el último día hábil, montos desde RRHH).
+- Un pago cuenta como pagado si se marcó a mano («✓ Pagado») o si en Egresos hay un gasto con fecha de pago en ese mes cuyo proveedor/concepto coincide con «Palabras» (`re`, expresión regular). Los que comparten palabras (BISA) no usan el mismo gasto y se elige el de monto más cercano.
+- QR en `config/pagosQR` {fijo:{id:[jpg base64]}, mes:{"AAAA-MM":{id:[…]}}}, comprimidos a 560 px; los «del mes» se borran al marcar pagado. Límite ~950 KB por documento.
+- «+ Gasto» abre Registrar gasto copiando el último gasto igual (mismas cuentas) con fecha de hoy y el monto pagado.

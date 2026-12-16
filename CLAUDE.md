@@ -60,3 +60,9 @@ Incluye un widget para iPhone (app Scriptable) con un resumen.
 - `emptyState()`: un clásico de `marca/clasicos/` en un círculo, «Aquí todavía no hay nada» o, si habla de filtros, «No encontramos coincidencias» + «Prueba con otro filtro o búsqueda».
 - El logo de la franja de arriba del menú es siempre el verde (la franja es clara también en modo oscuro).
 - Prueba local sin entrar: vista previa «peso» (puerto 8770) y, en la consola, `aplicarDatos({egresos:[…]})` + ocultar `#loginOverlay` + `render()`.
+
+## V315 · Empresas, Lead Bank y presupuesto (16/12/2026)
+- Empresa de cada gasto: si el campo `empresa` está vacío, `empAuto(tipo)` la decide: CIDRE → SRL · «Lead Bank» → PESO Corporation (Caimán) · todo lo demás → LLC (`o._empAuto=true`). La puesta a mano (campo «Empresa» de Registrar gasto; `EMP_TXT`) gana siempre.
+- Bancos → «Lead Bank (Peso Corp)»: gastos con Pagado desde = «Lead Bank - Peso Corporation» (cuenta de la empresa, no de un socio).
+- Lazo: 40 gastos con empresa puesta según las facturas (Cayman → Caimán, LLC/Delaware/EIN → LLC). Sin decidir: H00170 (POA apostillado), H00202 (apostillas), H00258 (Certificate of Good Standing).
+- Presupuesto ▸ Armar: «Duplicar el presupuesto de…» copia un presupuesto guardado a `ajustes` del mes (con `ajMeta` = grupo y cuenta principal); «↻ Todo automático» los borra.

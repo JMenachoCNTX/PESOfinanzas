@@ -1822,7 +1822,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V321";
+const APP_VERSION = "V322";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -6418,8 +6418,8 @@ function renderPagosMes(){
     </div>`;
   let edit="";
   if(adm&&STATE.pfEdit){ const opt=(arr,v)=>arr.map(([k,t])=>`<option value="${k}"${String(v)===k?" selected":""}>${t}</option>`).join("");
-    edit=`<div class="card" id="pfEd"><div class="head"><h3>Lista de pagos fijos</h3><span class="mini">vale para todos los meses · «Palabras» = cómo reconocer el gasto en Egresos (proveedor o concepto; varias separadas con |)</span></div>
-      <div class="tbl-scroll"><table class="pf-edt"><thead><tr><th>Pago</th><th>Cuándo</th><th>Monto</th><th>Moneda</th><th>Variable</th><th>Cómo se paga</th><th>QR</th><th>Palabras</th><th></th></tr></thead><tbody>
+    edit=`<div class="card" id="pfEd"><div class="head"><h3>Lista de pagos fijos</h3><span class="mini">vale para todos los meses · «Palabras» = cómo reconocer el gasto en Egresos (proveedor o concepto; varias separadas con |)</span><span class="tt-btns" hidden></span><span class="xbtn" hidden></span></div>
+      <div class="tbl-scroll"><table class="pf-edt no-gs"><thead><tr><th>Pago</th><th>Cuándo</th><th>Monto</th><th>Moneda</th><th>Variable</th><th>Cómo se paga</th><th>QR</th><th>Palabras</th><th></th></tr></thead><tbody>
       ${NM_PF.items.map((it,i)=>`<tr data-i="${i}"><td><input class="pr-xin" data-k="nom" value="${esc(it.nom)}"></td>
         <td><select class="pr-xin" data-k="dia">${opt(PF_DIAS,it.dia||"1")}</select></td>
         <td>${it.auto?'<span class="mini">sale de RRHH</span>':`<input class="pr-xin" data-k="monto" inputmode="decimal" style="width:110px" value="${+it.monto||""}">`}</td>

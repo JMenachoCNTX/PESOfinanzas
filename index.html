@@ -1451,6 +1451,18 @@ html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var
 html.tema-oscuro .pf-chip.ok{background:#235347;color:#DAF1DE}
 html.tema-oscuro .pf-chip.atr{background:#4A1A16;color:#FFB4AB}
 html.tema-oscuro .pf-chip.hoy{background:#4A3A10;color:#FFE08A}
+/* V330: presupuesto: montos alineados (↻ en un hueco fijo), cambiados a mano en naranja, en cero en rojo, botones compactos */
+.pr-inw{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pr-inw .pr-rst,.pr-rst-hueco{flex:none;width:20px;height:20px;margin-left:0!important}
+.pr-rst-hueco{display:inline-block}
+.pr-tbl .pr-in.pr-aj{border-color:#E8A15A;box-shadow:inset 0 0 0 1px #E8A15A;background:#FFF1E3;color:#9A4A0B;font-weight:700}
+.pr-tbl .pr-in.pr-cero{border-color:#F0B4AE;background:#FDECEA;color:#B42318}
+html.tema-oscuro .pr-tbl .pr-in.pr-aj{background:#4A2E14;color:#FFC48A;border-color:#B06A2A}
+html.tema-oscuro .pr-tbl .pr-in.pr-cero{background:#4A1A16;color:#FFB4AB;border-color:#8A3A32}
+.card .head .btn.pr-hb{min-height:28px!important;padding:3px 12px!important;font-size:12px!important}
+.seg.pr-fq{margin-right:6px}
+.seg.pr-fq button{padding:4px 10px;font-size:12px;min-height:0}
+.pr-fq-n{opacity:.6;font-weight:600;margin-left:2px}
 /* V328: etiqueta «Anual» en el presupuesto */
 .pr-frec{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font:700 10px/15px var(--display,inherit);letter-spacing:.02em;vertical-align:middle;border:1px solid}
 .pr-anual{background:#FFF3C4;color:#7A5A00;border-color:#F2D675}
@@ -1839,7 +1851,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V329";
+const APP_VERSION = "V330";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -3011,28 +3023,32 @@ function renderPresupuesto(pre){
     o.base=o.bud; o.baseA=o.budA; if(o.extra){ o.bud+=o.extra; o.budA+=o.extraA; o.tot=o.bud+o.pend; o.totA=o.budA+o.pendA; } return o; })
     .filter(o=>o.prom||o.pend||o.presu||o.aj||o.lista||o.extra).sort((a,b)=>String(a.gr).localeCompare(String(b.gr))||b.tot-a.tot);
   const T=k=>lista.reduce((s,o)=>s+(+o[k]||0),0);
+  // V330: frecuencia de cada cuenta (Lista de Costos) y filtro Mensual / Anual / Poco recurrente
+  const _frecTxt=d=>{ const f=_normTxt(String(d.it&&d.it.frec||"")).trim(); return /anual/.test(f)&&!/semi|bi/.test(f)?"Anual":(/mensual/.test(f)&&!/bi|tri/.test(f)?"Mensual":(f?f.charAt(0).toUpperCase()+f.slice(1):"")); };
+  lista.forEach(o=>{ o._frs=[...new Set((o.listaDet||[]).map(_frecTxt).filter(Boolean))]; o._fq=o._frs.includes("Mensual")?"mensual":(o._frs.includes("Anual")?"anual":"poco"); });
+  const FQ=STATE.presuFrec||"todas", listaV=FQ==="todas"?lista:lista.filter(o=>o._fq===FQ), TV=k=>listaV.reduce((s,o)=>s+(+o[k]||0),0);
+  const nFq=k=>lista.filter(o=>o._fq===k).length;
   const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
   const mopts=[]; for(let k=0;k<=12;k++){ const d=new Date(yNow,mNow+k,1); const v=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); mopts.push(`<option value="${v}"${v===STATE.presuMes?" selected":""}>${MES[d.getMonth()]} ${d.getFullYear()}</option>`); }
   const refTxt=ref.map(x=>MES[x.mi].slice(0,3)+" "+String(x.g).slice(2)).join(", ");
   // V223: cada grupo se pliega/despliega y muestra su total
   if(!STATE.presuCerr) STATE.presuCerr=new Set();
-  const GT={}; lista.forEach(o=>{ const g=GT[o.gr]||(GT[o.gr]={ref:[0,0,0],refA:[0,0,0],prom:0,lista:0,bud:0,pend:0,tot:0,promA:0,listaA:0,budA:0,pendA:0,totA:0}); o.ref.forEach((v,i)=>{ g.ref[i]+=v; g.refA[i]+=o.refA[i]; }); ["prom","lista","bud","pend","tot","promA","listaA","budA","pendA","totA"].forEach(k=>g[k]+=o[k]); });
+  const GT={}; listaV.forEach(o=>{ const g=GT[o.gr]||(GT[o.gr]={ref:[0,0,0],refA:[0,0,0],prom:0,lista:0,bud:0,pend:0,tot:0,promA:0,listaA:0,budA:0,pendA:0,totA:0}); o.ref.forEach((v,i)=>{ g.ref[i]+=v; g.refA[i]+=o.refA[i]; }); ["prom","lista","bud","pend","tot","promA","listaA","budA","pendA","totA"].forEach(k=>g[k]+=o[k]); });
   /* V258: Grupo ▸ rubro ▸ cuenta. Un rubro con varias cuentas se ve en una línea y se despliega con un clic. */
   if(!STATE.presuCpAb) STATE.presuCpAb=new Set();
   const cpDe=o=>prRubro(o.cp,o.ca), cpId=o=>o.gr+"|"+cpDe(o);
   const sumaFila=(t,lbl,cls,attr,pad,abierto)=>`<tr class="${cls}" ${attr} style="cursor:pointer"><td style="text-align:left;padding-left:${pad}px"><span class="pnl-caret ${abierto?"open":""}">▶</span> <b>${esc(lbl)}</b></td>${t.ref.map((v,i)=>`<td>${v?p2(v,t.refA[i]):""}</td>`).join("")}<td><b>${p2(t.prom,t.promA)}</b></td><td>${t.lista?p2(t.lista,t.listaA):""}</td><td><b>${p2(t.bud,t.budA)}</b></td><td>${t.pend?p2(t.pend,t.pendA):""}</td><td><b>${p2(t.tot,t.totA)}</b></td></tr>`;
   const filaCa=(o,pad,sub)=>{ const n=lista.indexOf(o); // V328/V329: frecuencia según la Lista de Costos: Mensual (verde), Anual (amarillo), otras (gris); sin etiqueta = poco recurrente / no está en la Lista
-    const frs=[...new Set((o.listaDet||[]).map(d=>{ const f=_normTxt(String(d.it&&d.it.frec||"")).trim(); return /anual/.test(f)&&!/semi|bi/.test(f)?"Anual":(/mensual/.test(f)&&!/bi|tri/.test(f)?"Mensual":(f?f.charAt(0).toUpperCase()+f.slice(1):"")); }).filter(Boolean))];
-    const etq=frs.map(f=>`<span class="pr-frec ${f==="Anual"?"pr-anual":(f==="Mensual"?"pr-mensual":"pr-otra")}" title="En la Lista de Costos figura con frecuencia ${esc(f)}">${esc(f)}</span>`).join("");
+    const etq=o._frs.map(f=>`<span class="pr-frec ${f==="Anual"?"pr-anual":(f==="Mensual"?"pr-mensual":"pr-otra")}" title="En la Lista de Costos figura con frecuencia ${esc(f)}">${esc(f)}</span>`).join("");
     return `<tr><td style="text-align:left;padding-left:${pad}px">${esc(o.ca)}${etq}${sub?`<span class="sub2">${esc(sub)}</span>`:""}</td>
       ${o.ref.map((v,i)=>v?_prDet(n,i,v,o.refA[i]):'<td><span class="zero">–</span></td>').join("")}<td><b>${p2(o.prom,o.promA)}</b></td>${o.lista?`<td class="pr-lc" data-o="${n}" title="Ver y editar en la Lista de Costos">${p2(o.lista,o.listaA)}</td>`:'<td><span class="zero">–</span></td>'}
-      <td><input class="pr-in${o.aj?" pr-aj":""}" data-ca="${esc(o.ca)}" value="${Math.round(o.base)}" inputmode="decimal" title="${o.aj?"Ajustado a mano":"Sugerido: promedio (o lo presupuestado si es mayor)"}">${o.aj?`<button class="btn ghost pr-rst" data-ca="${esc(o.ca)}" title="Volver al promedio">↻</button>`:""}${o.extra?`<span class="sub2" style="color:var(--verde-700)">+ extra ${p2(o.extra,o.extraA)}</span>`:""}${pAlt(o.budA)}</td>
+      <td><span class="pr-inw"><input class="pr-in${o.aj?" pr-aj":""}${Math.round(o.base)===0?" pr-cero":""}" data-ca="${esc(o.ca)}" value="${Math.round(o.base)}" inputmode="decimal" title="${o.aj?"Ajustado a mano":"Sugerido: promedio (o lo presupuestado si es mayor)"}">${o.aj?`<button class="btn ghost pr-rst" data-ca="${esc(o.ca)}" title="Volver al promedio">↻</button>`:'<span class="pr-rst-hueco"></span>'}</span>${o.extra?`<span class="sub2" style="color:var(--verde-700)">+ extra ${p2(o.extra,o.extraA)}</span>`:""}${pAlt(o.budA)}</td>
       ${o.pend?_prDet(n,"p",o.pend,o.pendA):'<td><span class="zero">–</span></td>'}<td><b>${p2(o.tot,o.totA)}</b></td></tr>`; };
   const rango=g=>/^activo/i.test(g)?1:(/^sin clasificar/i.test(g)?2:(/^en la lista/i.test(g)?3:0));
   const pdfF=[];   // V266: el PDF lleva las mismas filas que se ven en pantalla
-  const filas=[...new Set(lista.map(o=>o.gr))].sort((a,b)=>rango(a)-rango(b)).map(gr=>{ const cerr=STATE.presuCerr.has(gr);
+  const filas=[...new Set(listaV.map(o=>o.gr))].sort((a,b)=>rango(a)-rango(b)).map(gr=>{ const cerr=STATE.presuCerr.has(gr);
     let h=sumaFila(GT[gr],gr,"pr-grp pr-grp-t",`data-gr="${esc(gr)}" data-pid="${esc(gr)}"`,8,!cerr); pdfF.push({n:0,lbl:gr,v:GT[gr]}); if(cerr) return h;
-    const M=new Map(); lista.filter(o=>o.gr===gr).forEach(o=>{ const c=cpDe(o); if(!M.has(c)) M.set(c,[]); M.get(c).push(o); });
+    const M=new Map(); listaV.filter(o=>o.gr===gr).forEach(o=>{ const c=cpDe(o); if(!M.has(c)) M.set(c,[]); M.get(c).push(o); });
     const suma=L=>{ const t={ref:[0,1,2].map(i=>L.reduce((a,o)=>a+o.ref[i],0)),refA:[0,1,2].map(i=>L.reduce((a,o)=>a+o.refA[i],0))}; ["prom","lista","bud","pend","tot","promA","listaA","budA","pendA","totA"].forEach(k=>t[k]=L.reduce((a,o)=>a+(+o[k]||0),0)); return t; };
     [...M.entries()].map(([c,L])=>({c,L,t:suma(L)})).sort((a,b)=>b.t.tot-a.t.tot).forEach(({c,L,t})=>{
       if(rango(gr)>1){ L.forEach(o=>{ h+=filaCa(o,26,c); pdfF.push({n:1,lbl:o.ca,v:o}); }); return; }
@@ -3074,13 +3090,13 @@ function renderPresupuesto(pre){
         <button class="btn" id="prXadd">+ Agregar</button>
         ${sMes?`<button class="btn" id="prXsueldo" title="Llena el monto con la suma del sueldo fijo de cada persona activa en RRHH">1 sueldo por persona (${rhAct.length} personas · $${f2(sMes)})</button>`:""}
       </div></div>`; })()}
-    <div class="card"><div class="head"><h3>Presupuesto de ${MES[tMi]} ${ty}</h3><span class="mini">${CUR} · los valores se pueden cambiar</span><div class="spacer" style="flex:1"></div><button class="btn ghost" id="prAbrir">Desplegar</button><button class="btn ghost" id="prCerrar">Contraer</button></div>
+    <div class="card"><div class="head"><h3>Presupuesto de ${MES[tMi]} ${ty}</h3><span class="mini">${CUR} · los valores se pueden cambiar</span><div class="spacer" style="flex:1"></div><div class="seg pr-fq" id="prFq">${[["todas","Todas",lista.length],["mensual","Mensual",nFq("mensual")],["anual","Anual",nFq("anual")],["poco","Poco recurrente",nFq("poco")]].map(([k,t,c])=>`<button data-f="${k}" class="${FQ===k?"on":""}" title="${k==="poco"?"Sin frecuencia en la Lista de Costos (o no está en la Lista)":""}">${t} <span class="pr-fq-n">${c}</span></button>`).join("")}</div><button class="btn ghost pr-hb" id="prAbrir">Desplegar</button><button class="btn ghost pr-hb" id="prCerrar">Contraer</button></div>
       <p class="section-intro">La columna <b>Presupuesto</b> se llena sola con el <b>promedio de lo pagado</b> en ${refTxt}, ${STATE.resBase==="caja"?"según el mes en que se pagó":"repartido en los meses a los que corresponde (<b>Meses a Distribuir</b> del gasto)"} (o con lo <b>Presupuestado</b> registrado en Egresos si es mayor). Cámbiala si quieres ajustar algo: queda guardada para ese mes. Haz clic en el monto de un mes o de <b>Cuentas por pagar</b> para ver sus pagos, y en un pago para editarlo. Haz clic en la <b>Lista de Costos</b> de una cuenta para editar ese costo. <b>Cuentas por pagar</b> son los egresos en estado <b>Pendiente</b> hasta ${MES[tMi]}. <b>Presupuesto + Cuentas por pagar = Total presupuesto del mes.</b> No incluye Traspasos Internos. <b>Lista de Costos</b> es solo para comparar: muestra lo esperado al mes según la Lista, en la cuenta donde más se le pagó a cada proveedor, y no cambia el Presupuesto, salvo los costos de plataforma sin pagos en Egresos (como Bridge), que entran con el monto de la Lista.</p>
       <p class="section-intro"><b>Incluye los Pagos Externos</b> (lo que pagaron los socios): ${extTit.map((t,i)=>`${t} <b>${pMoney(extM[i])}</b>`).join(" · ")}. Ya están sumados en cada cuenta, porque es lo que se gastó. La devolución al socio no se vuelve a contar como gasto.</p>
       <div class="tbl-scroll sticky-head" id="prScroll"><table class="pr-tbl"><thead><tr class="pr-g"><th rowspan="2" style="text-align:left;vertical-align:bottom">Cuenta</th><th colspan="4" class="pr-sep">${grTit}</th><th class="pr-sep">Comparación</th><th colspan="3" class="pr-sep">Presupuesto de ${MES[tMi]}</th></tr>
         <tr>${ref.map((x,i)=>`<th${i?"":' class="pr-sep"'}>${MES[x.mi].slice(0,3)} ${String(x.g).slice(2)}</th>`).join("")}<th>Promedio<br>últimos 3 meses</th><th class="pr-sep">Lista<br>de Costos</th><th class="pr-sep">Presupuesto</th><th>+ Cuentas<br>por pagar</th><th>= Total<br>presupuesto</th></tr></thead>
-      <tbody>${filas||`<tr><td colspan="9">${emptyState("No hay gastos pagados en los últimos 3 meses ni cuentas por pagar.")}</td></tr>`}</tbody>
-      <tfoot><tr><td style="text-align:left"><b>Total</b></td>${[0,1,2].map(i=>`<td><b>${p2(lista.reduce((s,o)=>s+o.ref[i],0),lista.reduce((s,o)=>s+o.refA[i],0))}</b></td>`).join("")}<td><b>${p2(T("prom"),T("promA"))}</b></td><td><b>${p2(T("lista"),T("listaA"))}</b></td><td><b>${p2(T("bud"),T("budA"))}</b></td><td><b>${p2(T("pend"),T("pendA"))}</b></td><td><b>${p2(T("tot"),T("totA"))}</b></td></tr></tfoot></table></div>
+      <tbody>${filas||`<tr><td colspan="9">${emptyState(FQ!=="todas"?"No hay cuentas con ese filtro.":"No hay gastos pagados en los últimos 3 meses ni cuentas por pagar.")}</td></tr>`}</tbody>
+      <tfoot><tr><td style="text-align:left"><b>Total${FQ!=="todas"?" ("+({mensual:"mensuales",anual:"anuales",poco:"poco recurrentes"})[FQ]+")":""}</b></td>${[0,1,2].map(i=>`<td><b>${p2(listaV.reduce((s,o)=>s+o.ref[i],0),listaV.reduce((s,o)=>s+o.refA[i],0))}</b></td>`).join("")}<td><b>${p2(TV("prom"),TV("promA"))}</b></td><td><b>${p2(TV("lista"),TV("listaA"))}</b></td><td><b>${p2(TV("bud"),TV("budA"))}</b></td><td><b>${p2(TV("pend"),TV("pendA"))}</b></td><td><b>${p2(TV("tot"),TV("totA"))}</b></td></tr></tfoot></table></div>
     </div>`;
   $("#prMes").addEventListener("change",ev=>{ STATE.presuMes=ev.target.value; render(); });
   document.querySelectorAll(".pr-det").forEach(td=>td.addEventListener("click",()=>{ const o=lista[+td.dataset.o], i=td.dataset.i, x=ref[+i];
@@ -3089,6 +3105,7 @@ function renderPresupuesto(pre){
   presuWireModo();
   document.querySelectorAll(".pr-grp-t").forEach(tr=>tr.addEventListener("click",()=>{ const g=tr.dataset.gr; if(STATE.presuCerr.has(g)) STATE.presuCerr.delete(g); else STATE.presuCerr.add(g); renderKeepScroll("#prScroll",g); }));
   document.querySelectorAll(".pr-cp").forEach(tr=>tr.addEventListener("click",()=>{ const c=tr.dataset.cp, A=STATE.presuCpAb; if(A.has(c)) A.delete(c); else A.add(c); renderKeepScroll("#prScroll",c); }));
+  document.querySelectorAll("#prFq button").forEach(b=>b.addEventListener("click",()=>{ STATE.presuFrec=b.dataset.f; renderKeepScroll("#prScroll"); }));
   $("#prAbrir").addEventListener("click",()=>{ STATE.presuCerr.clear(); lista.forEach(o=>STATE.presuCpAb.add(cpId(o))); renderKeepScroll("#prScroll"); });
   $("#prCerrar").addEventListener("click",()=>{ STATE.presuCpAb.clear(); renderKeepScroll("#prScroll"); });
   $("#prGuardar").addEventListener("click",()=>{ if(!NM_PRESU) return;

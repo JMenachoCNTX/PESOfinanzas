@@ -1755,7 +1755,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V317";
+const APP_VERSION = "V318";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -3825,6 +3825,8 @@ const EMP_LABEL={llc:"PESO LLC (USA)", srl:"PESO SRL (Bolivia)", caiman:"PESO Co
 // V315: texto que se guarda en el gasto, y empresa automática si el gasto no tiene una puesta a mano:
 // CIDRE → SRL · Lead Bank (cuenta de PESO Corporation) → Caimán · todo lo demás → LLC
 const EMP_TXT={llc:"Peso Latam LLC", srl:"PESO S.R.L.", caiman:"PESO Corporation (Caimán)"};
+// V318: Lazo cobra cada mes 420 USD por PESO Corporation (Caimán) y 100 USD por la LLC
+function empLazo(o){ if(!/lazo/i.test(String(o.ben||"")+" "+String(o.con||""))) return ""; const v=Math.round((+o.impOrig||+o.imp||0)*100)/100; return v===420?"caiman":(v===100?"llc":""); }
 function empAuto(tipo){ const t=String(tipo||""); return esCuentaCidre(t)?"srl":(/lead ?bank/i.test(t)?"caiman":"llc"); }
 /* Costo Fijo / Variable (columna "Costo" en Egresos) */
 function costoNorm(v){ const s=String(v==null?"":v).toLowerCase(); if(s.indexOf("fij")>-1) return "fijo"; if(s.indexOf("var")>-1) return "variable"; return ""; }
@@ -10660,7 +10662,7 @@ function mapEgresosHist(raw){
     let _nm = o.nMeses;
     if(_nm==null || String(_nm).trim()===""){ const mk=Object.keys(r).find(k=>k.indexOf("meses")>-1 && (k.indexOf("distrib")>-1||k.indexOf("deveng")>-1||k.indexOf("prorrat")>-1)); if(mk) _nm=r[mk]; }
     const _nn=toNum(_nm); o.nMeses=(_nn && _nn>1)?Math.floor(_nn):1;
-    o._emp=empNorm(o.empresa)||empAuto(o.tipo); o._empAuto=!empNorm(o.empresa);   // V315: sin empresa puesta a mano → automática
+    o._emp=empNorm(o.empresa)||empLazo(o)||empAuto(o.tipo); o._empAuto=!empNorm(o.empresa);   // V315: sin empresa puesta a mano → automática
     o._costo=costoNorm(o.costoTipo);
     o.e = (o.e && String(o.e).trim()) ? String(o.e).trim() : "Pagado";
     // TC MANUAL: columna "Tipo de Cambio" en la hoja. Si está vacía → se usa el TC automático del día.

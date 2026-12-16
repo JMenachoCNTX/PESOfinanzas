@@ -1408,6 +1408,15 @@ tbody tr:hover>td{background-color:rgba(142,182,155,.16)}
 .empty .vacio-pista{display:block;font-size:12.5px;margin-top:4px;color:var(--muted)}
 html.tema-oscuro .empty .vacio-img{border-color:var(--verde-700)}
 @media (prefers-reduced-motion:reduce){.nm-av u,.overlay.show>.modal{animation:none}}
+/* ===== V316 · Todos los botones iguales (mismo color, letra y alto que el interruptor claro/oscuro) ===== */
+.btn,.btn.primary,.btn.ghost,.filt-btn,.tb-tools .colmenu-btn,.tb-tools .xbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:6px 16px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:600;letter-spacing:0;line-height:1.2;background:var(--verde-100);border:1px solid var(--verde-300);color:var(--verde-800);box-shadow:none;white-space:nowrap}
+.btn:hover,.btn.primary:hover,.btn.ghost:hover,.filt-btn:hover,.tb-tools .colmenu-btn:hover,.tb-tools .xbtn:hover{background:#CBEAD2;border-color:#6F9A7D;color:var(--verde-800);transform:translateY(-1px);box-shadow:0 6px 14px rgba(35,83,71,.14)}
+.btn.icon-only{padding:0;width:34px;min-width:34px}
+.btn svg{flex:none}
+.filt-btn.on,.filt-btn.on:hover{background:var(--verde-700);border-color:var(--verde-700);color:#fff}
+html.tema-oscuro .btn,html.tema-oscuro .btn.primary,html.tema-oscuro .btn.ghost,html.tema-oscuro .filt-btn,html.tema-oscuro .tb-tools .colmenu-btn,html.tema-oscuro .tb-tools .xbtn{background:#123630;border-color:var(--verde-700);color:var(--verde-100)}
+html.tema-oscuro .btn:hover,html.tema-oscuro .btn.primary:hover,html.tema-oscuro .btn.ghost:hover,html.tema-oscuro .filt-btn:hover,html.tema-oscuro .tb-tools .colmenu-btn:hover,html.tema-oscuro .tb-tools .xbtn:hover{background:#1D4A41;border-color:var(--verde-300);color:var(--verde-100)}
+html.tema-oscuro .filt-btn.on,html.tema-oscuro .filt-btn.on:hover{background:var(--verde-300);border-color:var(--verde-300);color:var(--verde-950)}
 </style>
 <!-- Vista previa al compartir el enlace (WhatsApp, Facebook, Telegram) -->
 <meta name="description" content="Ingresos, gastos, planillas, proveedores e inversiones en un solo lugar.">
@@ -1746,7 +1755,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V315";
+const APP_VERSION = "V316";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -4529,7 +4538,7 @@ function renderEgresosGeneral(){
     ...(fCostos.length?[{k:"egGenCosto",lbl:"Fijo/Variable",seg:true,disp:v=>costoLabel(v),opts:fCostos.map(c=>({v:c,t:costoLabel(c)})),ph:"Fijo / Variable"}]:[])
   ];
   const egGenFB=fbHTML("eggf", egGenFilterDefs);
-  const toolbar=`<div class="toolbar" style="align-items:center">${esearch("egGenSearch","Buscar concepto, beneficiario, importe, cuenta…",STATE.egGenSearch)}${egGenFB.bar}<div class="spacer"></div><button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el extracto de la tarjeta: PesoCard (Excel o PDF) o Altitude (CSV)">⬆ Importar extracto de tarjeta</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv,.pdf" hidden>${STATE.egFB?`<button class="btn primary btn-icon" id="egGenAdd" title="Registrar un gasto nuevo (o el mismo pago en varios meses)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Registrar gasto</button>`:""}</div>${egGenFB.panel}`;
+  const toolbar=`<div class="toolbar" style="align-items:center">${esearch("egGenSearch","Buscar concepto, beneficiario, importe, cuenta…",STATE.egGenSearch)}${egGenFB.bar}<div class="spacer"></div><button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el extracto de la tarjeta: PesoCard (Excel o PDF) o Altitude (CSV)">⬆ Cargar Extracto</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv,.pdf" hidden>${STATE.egFB?`<button class="btn primary btn-icon" id="egGenAdd" title="Registrar un gasto nuevo (o el mismo pago en varios meses)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Nuevo gasto</button>`:""}</div>${egGenFB.panel}`;
   $("#app").innerHTML=`<p class="section-intro">Todos los egresos en <b>una sola lista</b>: los de <b>Egresos</b> + las <b>salidas</b> de <b>Mercury</b> y <b>BitGo</b>, con las mismas cuentas contables. <span class="mini">(No modifica la pestaña Bancos.)</span></p>
     ${kpis}${pills}
     <div class="card" data-tx="eggen"><div class="head"><h3>Todos los egresos</h3><span class="mini">${fmt(totUSD)} · Bs ${f2(totBOB)} · clic en un encabezado para ordenar</span></div>
@@ -5203,10 +5212,10 @@ function renderEgresos(){
         ${esearch("egSearch","Buscar…",STATE.egSearch)}
         ${egFB.bar}
         <div class="spacer"></div>
-        <button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el extracto de la tarjeta: PesoCard (Excel o PDF) o Altitude (CSV)">⬆ Importar extracto de tarjeta</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv,.pdf" hidden>
+        <button class="btn" id="egTjBtn" title="Carga varios gastos de una vez desde el extracto de la tarjeta: PesoCard (Excel o PDF) o Altitude (CSV)">⬆ Cargar Extracto</button><input type="file" id="egTjFile" accept=".xlsx,.xls,.csv,.pdf" hidden>
         <button class="btn primary btn-icon" id="egAdd">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
-          Registrar gasto
+          Nuevo gasto
         </button>
       </div>${egFB.panel}`;
   const pillsHTML=`<div class="seg" id="egTabs" style="margin-bottom:16px;flex-wrap:wrap">
@@ -8957,7 +8966,7 @@ function renderBancos(){
         <button data-t="mercury" class="${tab==='mercury'?'on':''}">Mercury (cerrada)</button>
       </div>
       ${tab==='tesabiz'?`<div class="seg" id="cidreSub"><button data-c="pagos" class="${STATE.cidreSub!=='concil'?'on':''}">Pagos CIDRE</button><button data-c="concil" class="${STATE.cidreSub==='concil'?'on':''}">Conciliación CIDRE</button></div>`:''}
-      ${tab==='bitgo'?`<button class="btn primary" id="bgImportBtn" title="Elige el CSV tal como lo descargas de BitGo">⬆ Importar extracto BitGo</button><input type="file" id="bgImportFile" accept=".csv,text/csv" hidden>${!STATE.bitgoFB&&!STATE.bitgoFBErr&&nmFbActivo()&&NMFB.esAdmin()?`<button class="btn" id="bgMigrar" title="Copia la hoja «Extracto BitGo» a Firebase. La hoja queda de respaldo.">☁ Pasar BitGo a la nube</button>`:''}${STATE.bitgoFBErr?`<span class="mini neg">No se pudo leer BitGo desde Firebase: se muestra la hoja de respaldo.</span>`:''}`:''}
+      ${tab==='bitgo'?`${!STATE.bitgoFB&&!STATE.bitgoFBErr&&nmFbActivo()&&NMFB.esAdmin()?`<button class="btn" id="bgMigrar" title="Copia la hoja «Extracto BitGo» a Firebase. La hoja queda de respaldo.">☁ Pasar BitGo a la nube</button>`:''}${STATE.bitgoFBErr?`<span class="mini neg">No se pudo leer BitGo desde Firebase: se muestra la hoja de respaldo.</span>`:''}`:''}
     </div>`;
   const app=$("#app"); if(app){ app.insertAdjacentHTML("afterbegin", seg+(((tab==="tesabiz"&&STATE.cidreSub!=="concil")||tab==="otras"||tab==="altitude"||tab==="lead")?bancosResumenHTML(tab):""));
     document.querySelectorAll("#cidreSub button").forEach(b=>b.addEventListener("click",()=>{STATE.cidreSub=b.dataset.c;render();}));
@@ -9810,6 +9819,7 @@ function renderBitgo(){
   const toolbarHTML=`<div class="toolbar" style="align-items:center">
       ${esearch("bgSearch","Buscar en comentario, asset, wallet, movimiento…",STATE.bgSearch)}
       ${bgFB.bar}
+      ${STATE.section==="bancos"?`<button class="btn" id="bgImportBtn" title="Elige el CSV tal como lo descargas de BitGo">⬆ Cargar Extracto</button><input type="file" id="bgImportFile" accept=".csv,text/csv" hidden>`:""}
     </div>${bgFB.panel}`;
   const pillsHTML=`<div class="seg" id="bgTabs" style="margin-bottom:16px">
       <button data-t="graficos" class="${isGraf?'on':''}">Gráficos</button>
@@ -9849,7 +9859,7 @@ function renderBitgo(){
     <p class="section-intro">Extracto <b>BitGo</b> (archivo separado), combinando Sueldos, Marketing, Refunds y Treasury. Fecha desde <b>MM/DD/YYYY</b>${amountCol?`, monto desde <b>${esc(amountCol)}</b>`:""}.</p>
     ${rendHTML}
     <div class="grid kpis">${kpis}</div>
-    ${toolbarHTML}${pillsHTML}${contentHTML}`;
+    ${pillsHTML}${isGraf?"":toolbarHTML}${contentHTML}`;
 
   if(isGraf && showNet){
     const net=Array(12).fill(0);
@@ -10334,8 +10344,8 @@ function _barsSVG(monthTot, gid, c1, c2, H){
     <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PESO_Y}"/><stop offset="1" stop-color="${PESO_Y2}"/></linearGradient></defs>
     ${grid}${bars}${xlabels}</svg>`;
 }
-function _netSVG(net, H){
-  const W=760, PL=54,PR=14,PT=Math.max(8,Math.round(H*0.07)),PB=Math.max(18,Math.round(Math.min(26,H*0.12)));
+function _netSVG(net, H, W0){
+  const W=W0||760, PL=54,PR=14,PT=Math.max(8,Math.round(H*0.07)),PB=Math.max(18,Math.round(Math.min(26,H*0.12)));
   const iw=W-PL-PR, ih=H-PT-PB;
   const M=Math.max(...net.map(v=>Math.abs(v)),1), nice=niceMax(M);
   const bw=iw/12, barW=Math.min(bw*0.5,32);
@@ -10366,7 +10376,7 @@ function mountBarChart(sel, spec){
   const redraw=()=>{
     const w=el.clientWidth||760; let hp=el.clientHeight||0; if(hp<80) hp=190;
     const H=Math.max(96, Math.round(760*hp/w));
-    el.innerHTML = spec.kind==="net" ? _netSVG(spec.data,H) : _barsSVG(spec.data,spec.gid,spec.c1,spec.c2,H);
+    el.innerHTML = spec.kind==="net" ? _netSVG(spec.data,Math.max(150,Math.min(hp,420)),Math.max(320,w)) : _barsSVG(spec.data,spec.gid,spec.c1,spec.c2,H);   // V316: «net» al tamaño real
     bindTips(sel);
   };
   el.__redraw=redraw;

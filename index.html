@@ -1851,7 +1851,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V331";
+const APP_VERSION = "V332";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -1998,11 +1998,11 @@ function moneyK(n){
 }
 /* Tipo de cambio (venta) del DÍA del pago — para P&L histórico en BOB */
 function tcRateFor(fecha){
-  if(STATE._tcSrc!==STATE.tc||STATE._tcN!==(STATE.tc||[]).length){ STATE._tcSrc=STATE.tc; STATE._tcN=(STATE.tc||[]).length; STATE._tcOrd=[...(STATE.tc||[])].sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))); }
-  const tc=STATE._tcOrd;
+  if(STATE._tcSrc!==STATE.tc||STATE._tcN!==(STATE.tc||[]).length){ STATE._tcSrc=STATE.tc; STATE._tcN=(STATE.tc||[]).length; STATE._tcOrd=[...(STATE.tc||[])].sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))); STATE._tcC=new Map(); }
+  const tc=STATE._tcOrd, kf=String(fecha||"9999-99-99"); if(STATE._tcC.has(kf)) return STATE._tcC.get(kf);   // V332: cada fecha se busca una sola vez
   if(tc.length){ let r=tc[0].venta;
     for(const t of tc){ if(String(t.fecha)<=String(fecha||"9999-99-99")){ if(t.venta) r=t.venta; } else break; }
-    if(r) return r;
+    if(r){ STATE._tcC.set(kf,r); return r; }
   }
   return (STATE.tcActual&&STATE.tcActual.venta)|| RATE || null;
 }
@@ -2186,7 +2186,13 @@ function rendicionCard(inTot,outTot,fondeo,subRows,subLabel,periodo){
 /* V263: pagos de BitGo y Mercury repartidos en varios meses (config/distribuir). En Egresos se usa «Meses a distribuir». */
 let NM_DIST={};
 const distDe=(fuente,hu)=>NM_DIST[fuente+"\u0000"+hu]||null;
-function pnlRows(allYears){
+/* V332: mientras STATE._pnlMemo existe (solo durante el resumen del widget y del chat), el P&L de todos los años se calcula
+   una vez por combinación y cada año sale filtrando. Antes se recalculaba entero 23 veces por carga y congelaba la página. */
+function pnlRows(allYears){ const M=STATE._pnlMemo; if(!M) return pnlRowsCalc(allYears);
+  const k=["pnl",CUR,STATE.empresa,STATE.resBase||"devengado",!!STATE.clasifHoja,!!STATE._pnlSoloPagado,!!STATE._pnlConActivos].join("|");
+  const T=M[k]||(M[k]=pnlRowsCalc(true));
+  return (allYears||STATE.year==="__all")?T.slice():T.filter(r=>r.g===STATE.year); }
+function pnlRowsCalc(allYears){
   const out=[]; const yOk=g=>allYears||STATE.year==="__all"||g===STATE.year; const S=v=>String(v==null?"":v).trim();
   const bobOf=(usd,fecha)=>{ const r=tcRateFor(fecha); return r? usd*r : usd*(RATE||0); };
   // usd = monto en USD;  bob = monto en BOB al TC del DÍA del pago (histórico). imp = moneda activa.
@@ -4558,7 +4564,9 @@ function selHTML(id,label,val,opts){
   </select></div>`;
 }
 /* Une TODOS los egresos: la lista de Egresos + las salidas de Mercury y BitGo, con las mismas cuentas contables */
-function egresosUnificados(){
+function egresosUnificados(){ const M=STATE._pnlMemo; if(!M||STATE._histBuilding) return egresosUnificadosCalc();   // V332: igual que pnlRows
+  const k=["uni",CUR,STATE.empresa,STATE.year].join("|"); return (M[k]||(M[k]=egresosUnificadosCalc())).slice(); }
+function egresosUnificadosCalc(){
   const out=[]; const yOk=g=>STATE.year==="__all"||g===STATE.year;
   const bobOf=(usd,fecha)=>{ const r=tcRateFor(fecha); return r? usd*r : (RATE? usd*RATE : null); };
   (STATE.egresos||[]).filter(e=>yOk(e.g)&&empPassRow(e)).forEach(e=>{
@@ -4950,10 +4958,11 @@ function _caToks(t){ return _normTxt(t).split(/[^a-z0-9]+/).filter(w=>w.length>=
 function caAdivinar(txt){
   const cache=STATE._chAdiv||(STATE._chAdiv={}); const k=_normTxt(txt); if(!k.trim()) return ""; if(k in cache) return cache[k];
   let res="";
-  const nombres=((STATE.plan&&(STATE.plan.rows||STATE.plan))||[]).filter(r=>/anal/i.test(r.categoria||"")&&!/inact|baja/i.test(r.estado||""))
-    .map(r=>String(r.nombre||"").trim()).filter(n=>n.length>=4&&!/^\d+$/.test(n)&&!_CA_NO.test(n)).sort((a,b)=>b.length-a.length);
+  if(STATE._cnSrc!==STATE.plan||!STATE._cnL){ STATE._cnSrc=STATE.plan; STATE._cnL=((STATE.plan&&(STATE.plan.rows||STATE.plan))||[]).filter(r=>/anal/i.test(r.categoria||"")&&!/inact|baja/i.test(r.estado||""))
+    .map(r=>String(r.nombre||"").trim()).filter(n=>n.length>=4&&!/^\d+$/.test(n)&&!_CA_NO.test(n)).sort((a,b)=>b.length-a.length)
+    .map(n=>[n,_normTxt(n).replace(/[^a-z0-9]+/g," ").trim()]).filter(x=>x[1].length>=4); }
   const pal=" "+k.replace(/[^a-z0-9]+/g," ")+" ";
-  for(const n of nombres){ const nn=_normTxt(n).replace(/[^a-z0-9]+/g," ").trim(); if(nn.length>=4&&pal.indexOf(" "+nn+" ")>=0){ res=n; break; } }
+  for(const [n,nn] of STATE._cnL){ if(pal.indexOf(" "+nn+" ")>=0){ res=n; break; } }
   if(!res&&STATE._chTok){ const v={}; _caToks(txt).forEach(t=>{ const o=STATE._chTok[t]; if(!o) return; const L=Object.entries(o), tot=L.reduce((s,x)=>s+x[1],0), w=1/Math.max(1,Object.keys(o).length);
       L.forEach(([ca,c])=>{ if(!_CA_NO.test(ca)) v[ca]=(v[ca]||0)+w*c/tot; }); });
     const L=Object.entries(v).sort((a,b)=>b[1]-a[1]), tot=L.reduce((s,x)=>s+x[1],0); if(L.length&&L[0][1]/tot>=0.5) res=L[0][0]; }
@@ -11293,7 +11302,7 @@ const NMFB={
   async cfgSet(n,o){ await this.db.doc("config/"+n).set(Object.assign({},o,{actualizado:new Date().toISOString(),por:(this.sesion&&this.sesion.email)||""})); },
   // V185: datos históricos grandes (Mercury, Inversiones, Préstamos, Devoluciones) en partes: config/h_<nombre> + config/h_<nombre>_<i>
   async histGet(n){ const meta=await this.cfgGet("h_"+n); if(!meta||!meta.partes) return null;
-    const ps=await Promise.all(Array.from({length:meta.partes},(_,i)=>this.cfgGet("h_"+n+"_"+i)));
+    const ps=await nmDocsGrandes(Array.from({length:meta.partes},(_,i)=>"h_"+n+"_"+i));
     let rows=[]; ps.forEach(p=>{ if(p&&Array.isArray(p.filas)) rows=rows.concat(p.filas); }); return rows; },
   async histSet(n,rows){ const partes=[]; let cur=[], tam=0;
     (rows||[]).forEach(r=>{ const t=JSON.stringify(r).length+8; if(tam+t>600000 && cur.length){ partes.push(cur); cur=[]; tam=0; } cur.push(r); tam+=t; });
@@ -11339,6 +11348,40 @@ const NMFB={
     await this._lote(items.map(it=>b=>{ const ref=this.db.doc("asignacionManual/"+this._id(it.fuente,it.huella));
       if(it.ca) b.set(ref,{fuente:String(it.fuente),huella:String(it.huella),ca:String(it.ca),actualizado:ahora,por:por}); else b.delete(ref); })); }
 };
+/* ============================================================
+   V332: DOCUMENTOS GRANDES (config/h_*). La librería de Firebase tarda mucho con documentos de cientos de KB,
+   y el extracto de BitGo se bajaba entero en cada carga. Ahora:
+   1) se pregunta a Firebase solo la hora del último cambio de cada parte (updateTime, la pone el servidor);
+   2) la parte que no cambió sale de la copia de este navegador (IndexedDB «nm_cache»);
+   3) la que cambió se baja directo (REST) y se guarda.
+   Las reglas de Firestore se aplican igual. Si algo falla, se lee como antes con la librería. «Salir» borra la copia.
+   ============================================================ */
+const NMDG={
+  _db:null,
+  abrir(){ if(this._db) return this._db; return this._db=new Promise((ok,ko)=>{ const r=indexedDB.open("nm_cache",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("docs"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); r.onblocked=()=>ko(new Error("IndexedDB ocupada")); }); },
+  async leer(ids){ try{ const db=await this.abrir(); return await Promise.all(ids.map(id=>new Promise(ok=>{ const q=db.transaction("docs").objectStore("docs").get(id); q.onsuccess=()=>ok(q.result||null); q.onerror=()=>ok(null); }))); }catch(_){ return ids.map(()=>null); } },
+  async guardar(id,o){ try{ const db=await this.abrir(); db.transaction("docs","readwrite").objectStore("docs").put(o,id); }catch(_){ /* sin espacio: se bajará la próxima vez */ } },
+  async borrar(){ try{ const db=await this.abrir(); db.transaction("docs","readwrite").objectStore("docs").clear(); }catch(_){} },
+  valor(v){ if("stringValue" in v) return v.stringValue; if("integerValue" in v) return Number(v.integerValue); if("doubleValue" in v) return Number(v.doubleValue);
+    if("booleanValue" in v) return v.booleanValue; if("nullValue" in v) return null; if("arrayValue" in v) return (v.arrayValue.values||[]).map(NMDG.valor);
+    if("mapValue" in v) return NMDG.campos(v.mapValue.fields); throw new Error("Tipo de dato no previsto"); },
+  campos(f){ const o={}; f=f||{}; for(const k in f) o[k]=NMDG.valor(f[k]); return o; },
+  async traer(ids){
+    const tk=await NMFB.auth.currentUser.getIdToken(), raiz="projects/"+FIREBASE_CONFIG.projectId+"/databases/(default)/documents", url="https://firestore.googleapis.com/v1/"+raiz, H={Authorization:"Bearer "+tk};
+    const r=await fetch(url+":batchGet",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({documents:ids.map(i=>raiz+"/config/"+i),mask:{fieldPaths:["actualizado"]}})});
+    if(!r.ok) throw new Error("batchGet "+r.status);
+    const ver={}, falta={}; (await r.json()).forEach(x=>{ if(x.found) ver[x.found.name.split("/").pop()]=x.found.updateTime; else if(x.missing) falta[x.missing.split("/").pop()]=true; });
+    const loc=await this.leer(ids);
+    return Promise.all(ids.map(async(id,i)=>{ if(falta[id]) return null; if(!ver[id]) throw new Error("Sin respuesta para "+id);
+      if(loc[i]&&loc[i].ver===ver[id]&&loc[i].d) return loc[i].d;
+      const x=await fetch(url+"/config/"+id,{headers:H}); if(!x.ok) throw new Error(id+" "+x.status);
+      const j=await x.json(), d=this.campos(j.fields); await this.guardar(id,{ver:j.updateTime,d:d}); return d; })); }
+};
+async function nmDocsGrandes(ids){
+  try{ return await NMDG.traer(ids); }
+  catch(e){ console.warn("Lectura directa no disponible, se usa la normal:",(e&&e.message)||e); return Promise.all(ids.map(i=>NMFB.cfgGet(i))); }
+}
 function nmClaveNueva(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const r=new Uint32Array(8); try{ crypto.getRandomValues(r); }catch(_){ for(let i=0;i<8;i++) r[i]=Math.floor(Math.random()*1e9); }
   let s=""; for(let i=0;i<8;i++){ s+=A[r[i]%A.length]; if(i===3) s+="-"; } return "PESO-"+s; }
 function nmFbActivo(){ return NMFB.on && !!NMFB.sesion; }
@@ -11398,7 +11441,7 @@ async function egresosFB(meta){
   if(meta.reinicio && meta.reinicio>(C.creado||0)) C={sync:0,rows:{},creado:Date.now()};   // forzar descarga completa
   const nuevos=await NMFB.egLeer(C.sync?C.sync-5*60*1000:0);                              // 5 min de margen
   nuevos.forEach(r=>{ C.rows[r._id]=r; if((r._actMs||0)>C.sync) C.sync=r._actMs; });
-  egCacheGuardar(C); STATE._egLeidos=nuevos.length;
+  if(nuevos.length) egCacheGuardar(C); STATE._egLeidos=nuevos.length;
   return Object.values(C.rows).filter(r=>!r._borrado).sort((a,b)=>(a._orden||0)-(b._orden||0));
 }
 /* ============================================================
@@ -11419,7 +11462,7 @@ async function bitgoFB(){
 function bgWalletLimpia(w){ return String(w==null?"":w).replace(/^[\s'"\u2018\u2019\u2013\u2014-]+/,"").trim(); }
 async function bitgoLeer(cols){
   const m=await NMFB.cfgGet("h_bitgo"); if(!m||!m.partes) throw new Error("Faltan los datos de BitGo en Firebase.");
-  const ps=await Promise.all(Array.from({length:m.partes},(_,i)=>NMFB.cfgGet("h_bitgo_"+i)));
+  const ps=await nmDocsGrandes(Array.from({length:m.partes},(_,i)=>"h_bitgo_"+i));
   const rows=[];
   ps.forEach((p,i)=>{ if(!p||!Array.isArray(p.filas)) throw new Error("Falta la parte "+i+" de BitGo en Firebase.");
     p.filas.forEach((r,j)=>{ cols.forEach(c=>{ if(r[c]===undefined) r[c]=""; }); if(r.WALLET_LABEL) r.WALLET_LABEL=bgWalletLimpia(r.WALLET_LABEL); r._p=i; r._i=j; rows.push(r); }); });
@@ -11576,10 +11619,23 @@ function nmWidgetResumen(){
       tc:tc||null, serie:serie};
   } finally { CUR=sv.cur; STATE.empresa=sv.emp; STATE.resBase=sv.base; STATE.year=sv.yr; STATE.clasifHoja=sv.ch; }
 }
-function nmWidgetPublicar(){ if(!nmFbActivo()||!NMFB.esAdmin()) return; try{ const r=nmWidgetResumen(); NMFB.cfgSet("widget",r).catch(e=>console.error("widget",e)); }catch(e){ console.error("widget",e); }
-  try{ const c=nmChatContexto(); NMFB.cfgSet("chatContexto",c).catch(e=>console.error("chat",e)); }catch(e){ console.error("chat",e); } }
+/* V332: se espera a que la página quede quieta, se juntan los pedidos seguidos (la carga y el extracto CIDRE) y se calcula por pasos cortos,
+   compartiendo los cálculos entre el widget y el chat */
+let _nmWidT=null, _nmWidN=0;
+function nmWidgetPublicar(){ if(!nmFbActivo()||!NMFB.esAdmin()) return; try{ rhPlCargar(); }catch(_){}
+  clearTimeout(_nmWidT); const yo=++_nmWidN; _nmWidT=setTimeout(()=>nmWidgetPasos(yo),5000); }
+async function nmWidgetPasos(yo){
+  const M={}, pausa=()=>new Promise(r=>setTimeout(r,60));
+  const con=(f)=>{ const sv={cur:CUR,emp:STATE.empresa,base:STATE.resBase,yr:STATE.year,ch:STATE.clasifHoja}; STATE._pnlMemo=M;
+    CUR="USD"; STATE.empresa="__all"; STATE.resBase="devengado"; STATE.clasifHoja=false; STATE.year="__all";
+    try{ return f(); } finally { STATE._pnlMemo=null; CUR=sv.cur; STATE.empresa=sv.emp; STATE.resBase=sv.base; STATE.year=sv.yr; STATE.clasifHoja=sv.ch; } };
+  try{
+    for(const f of [()=>caHistIndex(),()=>egresosUnificados(),()=>pnlRows(true),()=>{ STATE.resBase="caja"; STATE._pnlSoloPagado=true; try{ pnlRows(true); } finally { STATE._pnlSoloPagado=false; } }]){ con(f); await pausa(); if(yo!==_nmWidN) return; }
+    const w=con(()=>nmWidgetResumen()); NMFB.cfgSet("widget",w).catch(e=>console.error("widget",e)); await pausa(); if(yo!==_nmWidN) return;
+    const c=con(()=>nmChatContexto(w)); NMFB.cfgSet("chatContexto",c).catch(e=>console.error("chat",e));
+  }catch(e){ console.error("widget",e); } }
 /* V197: resumen de datos para el CHAT de NUMMEROS en Slack (lo lee el Apps Script). Todo en USD, devengado, 3 empresas. */
-function nmChatContexto(){
+function nmChatContexto(wListo){
   const sv={cur:CUR,emp:STATE.empresa,base:STATE.resBase,yr:STATE.year,ch:STATE.clasifHoja};
   CUR="USD"; STATE.empresa="__all"; STATE.resBase="devengado"; STATE.clasifHoja=false;
   try{
@@ -11596,7 +11652,7 @@ function nmChatContexto(){
     const est=(e,x)=>String(e.e||"").trim().toLowerCase()===x;
     const cxp=(STATE.egresos||[]).filter(e=>est(e,"pendiente")).map(e=>({fecha:e.fecha,concepto:e.con,beneficiario:e.ben,moneda:e.moneda,monto:e.impOrig,usd:Math.round(+e.impUSD||+e.imp||0)})).slice(0,60);
     const ultimos=U.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).slice(0,40).map(r=>({fecha:r.fecha,concepto:r.keytext||r.con,cuenta:r.ca,tipoPago:r.cuentaPago,moneda:r.moneda,monto:+(+r.orig||0).toFixed(2),usd:+(+r.usd||0).toFixed(2)}));
-    const w=nmWidgetResumen();
+    const w=wListo||nmWidgetResumen();
     return {actualizado:new Date().toISOString(), moneda:"USD", nota:"Montos en USD (los de CIDRE se pagaron en BOB y se convierten al TC del día). Base devengado. Incluye las 3 empresas (LLC, SRL, Caimán).",
       resumen:{mesActual:w.mesNombre, ingresosMes:w.mesIng, egresosMes:w.mesEg, resultadoMes:w.mesRes, ingresosAnio:w.anioIng, egresosAnio:w.anioEg, resultadoAnio:w.anioRes, cajaEstimada:w.caja, gastoPromedioMensual:w.burn, runwayMeses:w.runway, tcVentaBs:w.tc, porPagarUSD:w.cxp, pagosPendientes:w.nCxp},
       ultimos12Meses:porMes, egresosDelAnioPorGrupo:top(r=>r.grupo), egresosDelAnioPorCuentaPrincipal:top(r=>r.cp), egresosDelAnioPorCuentaAnalitica:top(r=>r.ca),
@@ -12151,7 +12207,7 @@ function actualizarDatos(){
     .then(async function(res){ if(res&&!res.error){ await nmFbHistoricos(res); aplicarDatos(res); await nmFbAplicarDatos(res); } done(function(){ if(res&&!res.error){ buildYears(); buildEmpresas(); _nmOdoFirma=""; render(); } else { showLogin(); } }); })
     .catch(function(){ done(); });
 }
-function cerrarSesion(){ try{ localStorage.removeItem("peso_pin"); }catch(_){} egCacheBorrar(); if(NMFB.on){ NMFB.logout(); STATE.usuarios=null; nmMostrarUsuariosNav(); const c=$("#fbClave"); if(c) c.value=""; } showLogin(); }
+function cerrarSesion(){ try{ localStorage.removeItem("peso_pin"); }catch(_){} egCacheBorrar(); NMDG.borrar(); if(NMFB.on){ NMFB.logout(); STATE.usuarios=null; nmMostrarUsuariosNav(); const c=$("#fbClave"); if(c) c.value=""; } showLogin(); }
 function showLogin(){ const c=document.querySelector(".login-card"); if(c) c.classList.remove("loading"); $("#loginOverlay").classList.add("show"); nmLoginModo(); const i=NMFB.on?($("#fbEmail")&&$("#fbEmail").value?$("#fbClave"):$("#fbEmail")):$("#pin"); if(i){ if(!NMFB.on) i.value=""; i.focus(); } try{ iaFabShow(false); }catch(_){} }
 
 /* ---------- Registrar gasto (escribe en HistorialEgresos) ---------- */

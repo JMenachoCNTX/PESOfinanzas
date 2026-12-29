@@ -1851,7 +1851,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V330";
+const APP_VERSION = "V331";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -1900,7 +1900,15 @@ const bar3dPlugin={ id:'bar3d',
     chart.data.datasets.forEach((ds,di)=>{
       const meta=chart.getDatasetMeta(di); if(!meta||meta.type!=='bar'||meta.hidden) return;
       meta.data.forEach(el=>{
-        let x,y,base,w; try{ const pr=el.getProps(['x','y','base','width'],true); x=pr.x;y=pr.y;base=pr.base;w=pr.width; }catch(e){ return; }
+        let x,y,base,w,h,hor; try{ const pr=el.getProps(['x','y','base','width','height','horizontal'],true); x=pr.x;y=pr.y;base=pr.base;w=pr.width;h=pr.height;hor=pr.horizontal; }catch(e){ return; }
+        if(hor){   // V331: barras horizontales: cara de arriba y cara de la punta (antes se dibujaban como verticales y salían deformes)
+          if(h==null||base==null||Math.abs(x-base)<1.5) return;
+          let c=el.options&&el.options.backgroundColor; if(typeof c!=='string') c=(typeof ds.backgroundColor==='string'?ds.backgroundColor:PESO_Y);
+          const d=Math.min(dep,Math.max(2,h*0.35)), xa=Math.min(x,base), xb=Math.max(x,base), ya=y-h/2, yb=y+h/2;
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(xa,ya); ctx.lineTo(xb,ya); ctx.lineTo(xb+d,ya-d); ctx.lineTo(xa+d,ya-d); ctx.closePath(); ctx.fillStyle=_shadeHex(c,0.24)||c; ctx.fill();
+          ctx.beginPath(); ctx.moveTo(xb,ya); ctx.lineTo(xb+d,ya-d); ctx.lineTo(xb+d,yb-d); ctx.lineTo(xb,yb); ctx.closePath(); ctx.fillStyle=_shadeHex(c,-0.30)||c; ctx.fill();
+          ctx.restore(); return; }
         if(w==null||base==null||Math.abs(base-y)<1.5) return;
         let col=el.options&&el.options.backgroundColor; if(typeof col!=='string') col=(typeof ds.backgroundColor==='string'?ds.backgroundColor:PESO_Y);
         const top=_shadeHex(col,0.24)||col, side=_shadeHex(col,-0.30)||col;
@@ -9048,25 +9056,30 @@ function rendChartSpecs(D, cur, scope){
       data:{labels:[JP,AL], datasets:[{data:[totalOf(sec,JP),totalOf(sec,AL)],backgroundColor:[_JPC,_ALC],borderWidth:1,borderColor:"#fff"}]}});
   });
   scope.forEach(s=>{ const o={}; mov.forEach(m=>{ if(m.sec==="Egresos"&&m.socio===s&&m.cur===cur){ const k=(m.cc&&String(m.cc).trim())||"(sin cuenta)"; o[k]=(o[k]||0)+m.imp; } });
-    const ks=Object.keys(o).sort((a,b)=>o[b]-o[a]).slice(0,12);
-    if(ks.length) specs.push({group:"Egresos · Cuenta contable", title:"Egresos "+s+" · por cuenta ("+cur+")", type:"bar", horizontal:true,
-      data:{labels:ks, datasets:[{label:s,data:ks.map(k=>o[k]),backgroundColor:s===JP?_JPC:_ALC}]}}); });
+    const todas=Object.keys(o).sort((a,b)=>o[b]-o[a]), ks=todas.length>13?todas.slice(0,12):todas.slice();   // V331: las 12 mayores y el resto junto, para que cuadre con el total
+    if(todas.length>ks.length){ const r=todas.slice(12), n="Otras ("+r.length+" cuentas)"; o[n]=r.reduce((a,k)=>a+o[k],0); ks.push(n); }
+    if(ks.length) specs.push({group:"Egresos · Cuenta analítica", title:"Egresos "+s+" · por cuenta analítica ("+cur+")", type:"bar", horizontal:true,
+      data:{labels:ks, datasets:[{label:s,data:ks.map(k=>Math.round(o[k]*100)/100),backgroundColor:s===JP?_JPC:_ALC}]}}); });
   return specs;
 }
 function rendChartOptions(spec){
   const isPie = spec.type==="doughnut"||spec.type==="pie";
   const o={ responsive:true, maintainAspectRatio:false, animation:false,
     plugins:{ legend:{ position:"bottom", labels:{boxWidth:10,font:{size:11}} },
-      tooltip:{ callbacks:{ label:(c)=>{ let v=(c.parsed&&typeof c.parsed==="object")?(c.parsed.y!=null?c.parsed.y:c.parsed.x):c.parsed; return (c.dataset.label?c.dataset.label+": ":"")+f2(typeof v==="number"?v:0); } } } } };
+      tooltip:{ callbacks:{ label:(c)=>{ let v=(c.parsed&&typeof c.parsed==="object")?(spec.horizontal?c.parsed.x:(c.parsed.y!=null?c.parsed.y:c.parsed.x)):c.parsed; return (c.dataset.label?c.dataset.label+": ":"")+f2(typeof v==="number"?v:0); } } } } };
   if(spec.horizontal) o.indexAxis="y";
   if(!isPie) o.scales={ y:{beginAtZero:true,ticks:{font:{size:10}}}, x:{ticks:{font:{size:10}}} };
+  if(spec.horizontal){ o.plugins.legend.display=false; o.layout={padding:{right:14,top:6}};
+    o.scales={ x:{beginAtZero:true,ticks:{font:{size:10}}}, y:{grid:{display:false},ticks:{autoSkip:false,font:{size:11},callback:function(v){ const t=String(this.getLabelForValue(v)); return t.length>34?t.slice(0,33)+"…":t; }}} }; }
   return o;
 }
-function rendChartImage(spec){
+function rendAltoH(spec){ return Math.max(170,60+(spec.data.labels||[]).length*24); }   // alto de un gráfico horizontal según sus cuentas
+function rendChartImage(spec,w,h){
+  w=w||640; h=h||320;
   let holder=document.getElementById("_pdfChartHolder");
   if(!holder){ holder=document.createElement("div"); holder.id="_pdfChartHolder"; holder.style.cssText="position:fixed;left:-9999px;top:0;width:640px;height:320px"; document.body.appendChild(holder); }
-  const cv=document.createElement("canvas"); cv.width=640; cv.height=320; holder.appendChild(cv);
-  const opt=rendChartOptions(spec); opt.responsive=false; opt.animation=false;
+  const cv=document.createElement("canvas"); cv.width=w; cv.height=h; holder.appendChild(cv);
+  const opt=rendChartOptions(spec); opt.responsive=false; opt.animation=false; opt.devicePixelRatio=2;
   const bg={id:"wbg",beforeDraw:(c)=>{const x=c.ctx;x.save();x.globalCompositeOperation="destination-over";x.fillStyle="#ffffff";x.fillRect(0,0,c.width,c.height);x.restore();}};
   const ch=new Chart(cv,{type:spec.type,data:spec.data,options:opt,plugins:[bg]});
   const img=ch.toBase64Image("image/jpeg",0.92);
@@ -9119,6 +9132,10 @@ function exportRendicionPDF(who){
     const groups=[]; specs.forEach(sp=>{ let g=groups.find(x=>x.name===sp.group); if(!g){g={name:sp.group,items:[]};groups.push(g);} g.items.push(sp); });
     const gap=14, cw=(W-2*M-gap)/2, chh=cw*320/640;
     groups.forEach(g=>{ ensure(20); doc.setFont("helvetica","bold");doc.setFontSize(10.5);doc.setTextColor(...GREEN); doc.text(g.name,M,y); y+=8;
+      if(g.items[0].horizontal){ g.items.forEach(sp=>{ const ph=rendAltoH(sp), fw=W-2*M, fh=fw*ph/760; ensure(fh+22);
+          doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...GREY); doc.text(sp.title,M,y+6);
+          try{ doc.addImage(rendChartImage(sp,760,ph),"JPEG",M,y+10,fw,fh); }catch(e){}
+          y+=fh+24; }); y+=4; return; }
       for(let i=0;i<g.items.length;i+=2){ ensure(chh+22); const row=g.items.slice(i,i+2);
         row.forEach((sp,ci)=>{ const x=M+ci*(cw+gap);
           doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...GREY); doc.text(sp.title,x,y+6);
@@ -9138,14 +9155,15 @@ function exportRendicionPDF(who){
     ensure(70); const col=SECC[sec]||[150,150,150];
     doc.setFillColor(...col); doc.roundedRect(M,y-9,10,10,2,2,"F");
     doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.setTextColor(...GREEN); doc.text(sec+" — "+s, M+16, y); y+=6;
-    const body=rows.map(m=>[m.concepto,m.tipoRaw||"–",fd(m.fecha),m.cur,impTxt(m)]);
+    const eg=sec==="Egresos", vac=eg?["","","","",""]:["","","",""];   // V331: en Egresos va la cuenta analítica
+    const body=rows.map(m=>[m.concepto].concat(eg?[m.cc||"(sin cuenta)"]:[],[m.tipoRaw||"–",fd(m.fecha),m.cur,impTxt(m)]));
     const usdN=rows.filter(m=>m.cur==="USD").reduce((a,m)=>a+m.signed,0), bobN=rows.filter(m=>m.cur==="BOB").reduce((a,m)=>a+m.signed,0);
-    const foot=[]; if(rows.some(m=>m.cur==="USD")) foot.push(["Subtotal USD","","","",(usdN<0?"-":"")+"$"+f2(Math.abs(usdN))]);
-    if(rows.some(m=>m.cur==="BOB")) foot.push(["Subtotal BOB","","","",(bobN<0?"-":"")+"Bs "+f2(Math.abs(bobN))]);
-    doc.autoTable({ startY:y+2, head:[["Concepto","Tipo de Pago","Fecha","Mon.","Importe"]], body, foot, theme:"striped",
+    const foot=[]; if(rows.some(m=>m.cur==="USD")) foot.push([].concat("Subtotal USD",vac.slice(1),(usdN<0?"-":"")+"$"+f2(Math.abs(usdN))));
+    if(rows.some(m=>m.cur==="BOB")) foot.push([].concat("Subtotal BOB",vac.slice(1),(bobN<0?"-":"")+"Bs "+f2(Math.abs(bobN))));
+    doc.autoTable({ startY:y+2, head:[["Concepto"].concat(eg?["Cuenta analítica"]:[],["Tipo de Pago","Fecha","Mon.","Importe"])], body, foot, theme:"striped",
       styles:{fontSize:8.5,cellPadding:3.5,overflow:"linebreak",textColor:[30,30,30]},
       headStyles:{fillColor:DARK,textColor:YEL,fontStyle:"bold",fontSize:8.5}, footStyles:{fillColor:[244,244,244],textColor:GREEN,fontStyle:"bold"},
-      alternateRowStyles:{fillColor:[250,250,250]}, columnStyles:{0:{cellWidth:150},1:{cellWidth:120},3:{halign:"center",cellWidth:34},4:{halign:"right",cellWidth:80}}, margin:{left:M,right:M} });
+      alternateRowStyles:{fillColor:[250,250,250]}, columnStyles:eg?{0:{cellWidth:140},1:{cellWidth:115},2:{cellWidth:80},4:{halign:"center",cellWidth:34},5:{halign:"right",cellWidth:80}}:{0:{cellWidth:150},1:{cellWidth:120},3:{halign:"center",cellWidth:34},4:{halign:"right",cellWidth:80}}, margin:{left:M,right:M} });
     y=doc.lastAutoTable.finalY+16;
   }); });
 
@@ -9180,7 +9198,7 @@ function renderRendiciones(){
   const add=(socio,sec,concepto,fecha,tipoRaw,cur,imp,sign,cc,g,ben,usd)=>{ if(!socio) return; const v=Math.abs(+imp||0);
     const d=fecha?parseLocalDate(fecha):null; const mi=d?d.getMonth():-1; const yr=(g!=null?g:(d?d.getFullYear():null));
     mov.push({socio,socioKey:socio.toLowerCase(),sec,concepto:nn(concepto)||"–",cc:nn(cc),fecha,tipoRaw:nn(tipoRaw),cur,imp:v,sign,signed:sign*v,mi,g:yr,ben:nn(ben),usd:(+usd||0)}); };
-  (STATE.egresos||[]).filter(Y).forEach(r=>{ const s=canonName(r.tipo); if(!s) return; add(s,"Egresos",r.con||r.cc,r.fecha,r.tipo,monN(r.moneda),(r.impOrig!=null?r.impOrig:r.imp),+1,r.cc,r.g,r.ben,r.imp); });
+  (STATE.egresos||[]).filter(Y).forEach(r=>{ const s=canonName(r.tipo); if(!s) return; add(s,"Egresos",r.con||r.cc,r.fecha,r.tipo,monN(r.moneda),(r.impOrig!=null?r.impOrig:r.imp),+1,(ancEgreso(r).ca||""),r.g,r.ben,r.imp); });   // V331: cuenta analítica vigente (la misma de Egresos), no el campo antiguo «Cuenta contable»
   (STATE.inv||[]).filter(Y).forEach(r=>{ const s=canonName(r.inversionista); if(!s) return; add(s,"Inversiones",r.concepto,r.fecha,r.inversionista,monN(r.moneda),r.importe,+1,"",r.g); });
   (STATE.pre||[]).filter(Y).forEach(r=>{ const s=canonName(r.nombre); if(!s) return; add(s,"Préstamos",r.concepto,r.fecha,r.nombre,monN(r.moneda),r.importe,+1,"",r.g); });
   (STATE.dev||[]).filter(Y).forEach(r=>{ const s=canonName(r.a); if(!s) return; add(s,"Devoluciones",r.concepto||("Devolución a "+s),r.fecha,r.a,monN(r.moneda),r.importe,-1,"",r.g); });
@@ -9239,7 +9257,7 @@ function renderRendiciones(){
     </div>`;
 
   let dm=mov.filter(m=> (sel==="__all"||m.socioKey===sel) && (secSel==="__all"||m.sec===secSel));
-  if(q) dm=dm.filter(m=>(m.socio+" "+m.sec+" "+m.concepto+" "+m.tipoRaw+" "+m.cur+" "+f2(m.imp)+" "+m.imp+" "+fmtDate(m.fecha)).toLowerCase().includes(q));
+  if(q) dm=dm.filter(m=>(m.socio+" "+m.sec+" "+m.concepto+" "+m.cc+" "+m.ben+" "+m.tipoRaw+" "+m.cur+" "+f2(m.imp)+" "+m.imp+" "+fmtDate(m.fecha)).toLowerCase().includes(q));
 
   let chartSpecs=null, contentHTML="";
   if(tab==="balance"){
@@ -9253,7 +9271,7 @@ function renderRendiciones(){
       let h=`<div class="toolbar" style="margin-bottom:14px"><span class="rchips-lbl" style="min-width:auto">Moneda de los gráficos</span>
         <div class="seg" id="rendGCur"><button data-c="USD" class="${cur==="USD"?'on':''}">USD</button><button data-c="BOB" class="${cur==="BOB"?'on':''}">BOB</button></div></div>`;
       groups.forEach(g=>{ h+=`<div class="rend-gg-title"><span class="tw" style="background:${_SECHEX[g.name.split(" ")[0]]||'#999'}"></span>${esc(g.name)}</div><div class="rend-charts">`;
-        g.items.forEach(sp=>{ h+=`<div class="card"><div class="head"><h3>${esc(sp.title)}</h3></div><div class="rchart"><canvas id="${sp._id}"></canvas></div></div>`; });
+        g.items.forEach(sp=>{ h+=`<div class="card"><div class="head"><h3>${esc(sp.title)}</h3></div><div class="rchart"${sp.horizontal?` style="height:${rendAltoH(sp)}px"`:""}><canvas id="${sp._id}"></canvas></div></div>`; });
         h+=`</div>`; });
       contentHTML=h;
     }
@@ -9266,6 +9284,7 @@ function renderRendiciones(){
       {label:"Moneda",sortKey:"cur",render:m=>m.cur==="BOB"?'<span class="st bob">BOB</span>':'<span class="st usd">USD</span>'},
       {label:"Importe",right:1,cls:"num",sortKey:"imp",render:m=>(m.sign<0?"− ":"")+fCur(m.imp,m.cur)},
     ];
+    const colsEg=cols.slice(); colsEg.splice(1,0,{label:"Cuenta analítica",sortKey:"cc",render:m=>m.cc?esc(m.cc):'<span class="zero">(sin cuenta)</span>'});
     let lista="";
     ORDER.forEach(sec=>{ SOCIOS.forEach(s=>{
       const rows=dm.filter(m=>m.sec===sec&&m.socio===s).sort((a,b)=>rendCmp(a,b,S.key,S.dir));
@@ -9275,7 +9294,7 @@ function renderRendiciones(){
       const sub=[]; if(usdR.length) sub.push("USD "+(usdN<0?"− ":"")+fUSD(Math.abs(usdN))); if(bobR.length) sub.push("BOB "+(bobN<0?"− ":"")+fBOB(Math.abs(bobN)));
       lista+=`<div class="card">
         <div class="head"><h3><span class="tw" style="background:${_SECHEX[sec]||'#999'};display:inline-block;margin-right:7px"></span>${sec} — ${esc(s)}</h3><span class="mini">${rows.length} mov.${sub.length?" · "+sub.join(" · "):""}</span></div>
-        ${tbl(cols,rows,null,S,{sticky:true})}
+        ${tbl(sec==="Egresos"?colsEg:cols,rows,null,S,{sticky:true})}
       </div>`;
     }); });
     let egMtx="";
@@ -9283,7 +9302,7 @@ function renderRendiciones(){
       const egMov=dm.filter(m=>m.sec==="Egresos");
       if(egMov.length) egMtx=provMonthMatrixHTML(egMov, m=>m.ben||"(Sin proveedor)", m=>m.usd, "Egresos por beneficiario y mes"+(STATE.year!=="__all"?(" · "+STATE.year):""), "USD · cuánto gastó cada beneficiario (proveedor) por mes",{key:"rend"});
     }
-    contentHTML = chipsHTML + `<div class="toolbar">${esearch("rendSearch","Buscar concepto, fecha, importe…",STATE.rendSearch)}</div>` + egMtx + (lista || emptyState("No hay movimientos para los filtros actuales."));
+    contentHTML = chipsHTML + `<div class="toolbar">${esearch("rendSearch","Buscar concepto, cuenta, fecha, importe…",STATE.rendSearch)}</div>` + egMtx + (lista || emptyState("No hay movimientos para los filtros actuales."));
   }
 
   $("#app").innerHTML = `

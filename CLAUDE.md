@@ -72,3 +72,7 @@ Incluye un widget para iPhone (app Scriptable) con un resumen.
 - Un pago cuenta como pagado si se marcó a mano («✓ Pagado») o si en Egresos hay un gasto con fecha de pago en ese mes cuyo proveedor/concepto coincide con «Palabras» (`re`, expresión regular). Los que comparten palabras (BISA) no usan el mismo gasto y se elige el de monto más cercano.
 - QR en `config/pagosQR` {fijo:{id:[jpg base64]}, mes:{"AAAA-MM":{id:[…]}}}, comprimidos a 560 px; los «del mes» se borran al marcar pagado. Límite ~950 KB por documento.
 - «+ Gasto» abre Registrar gasto copiando el último gasto igual (mismas cuentas) con fecha de hoy y el monto pagado.
+
+## V332–V333 · Carga rápida (29/12/2026)
+- `nmDocsGrandes(ids)` / `NMDG`: los documentos grandes `config/h_*` se leen por REST y se guardan en IndexedDB `nm_cache`. En cada carga se compara el `updateTime` del servidor: solo se baja la parte que cambió. Si falla, usa `cfgGet` (librería). `cerrarSesion()` borra la copia.
+- Resumen del widget y del chat (`nmWidgetPublicar` → `nmWidgetPasos`): espera a que se cierre la pantalla de ingreso, junta pedidos seguidos y calcula por pasos. Mientras `STATE._pnlMemo` existe, `pnlRows()` y `egresosUnificados()` reutilizan resultados (los cálculos reales son `pnlRowsCalc` y `egresosUnificadosCalc`). No modificar las filas que devuelven.

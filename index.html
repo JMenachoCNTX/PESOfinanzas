@@ -1851,7 +1851,7 @@ const CONFIG = {
   }
 };
 /* ▲ VERSIÓN — súbela en cada actualización: V1 → V2 → V3 … */
-const APP_VERSION = "V332";
+const APP_VERSION = "V333";
 const NUMMEROS_FULL="marca/logos/nummeros-logotipo-apilado-principal.svg";
 const NUMMEROS_HORIZ="marca/logos/nummeros-logotipo-horizontal-principal.svg";
 const NUMMEROS_WHITE="marca/logos/nummeros-logotipo-firma-principal.svg";
@@ -11388,12 +11388,14 @@ function nmFbActivo(){ return NMFB.on && !!NMFB.sesion; }
 /* Aplica Tareas y Asignación Manual guardadas en Firebase (y copia la primera vez lo que había en Sheets) */
 async function nmFbAplicarDatos(res){
   if(!nmFbActivo()) return;
+  // V333: estas lecturas no dependen de nada: salen ya, en paralelo, y se usan más abajo
+  const ya=p=>{ p.catch(()=>{}); return p; }, pComp=ya(NMFB.histGet("comprobantes")), pResp=ya(NMFB.histGet("respaldos")), pNotas=ya(NMFB.cfgGet("movNotas"));
   try{ const d=await NMFB.cargarDatos(res||{}); STATE.tareas=d.tareas; STATE.asigManual=d.asigManual; STATE._amSrc=null; STATE._amIdx=null; STATE.fbErr=null; }
   catch(e){ console.error(e); STATE.fbErr="No se pudieron leer las tareas desde Firebase: "+(e&&e.message||e); }
   try{ await nmFbCargarAjustes(); }catch(e){ console.error("ajustes Firebase",e); }
   try{ tcAutoHoy(); }catch(_){}
-  try{ STATE.comps=(await NMFB.histGet("comprobantes"))||[]; STATE._compIdx=null; }catch(e){ console.error("comprobantes",e); }
-  try{ STATE.resp=(await NMFB.histGet("respaldos"))||[]; STATE._respIdx=null; const n=await NMFB.cfgGet("movNotas"); NM_NOTAS=(n&&n.notas)||{}; }catch(e){ console.error("respaldos",e); }
+  try{ STATE.comps=(await pComp)||[]; STATE._compIdx=null; }catch(e){ console.error("comprobantes",e); }
+  try{ STATE.resp=(await pResp)||[]; STATE._respIdx=null; const n=await pNotas; NM_NOTAS=(n&&n.notas)||{}; }catch(e){ console.error("respaldos",e); }
   try{ setTimeout(nmWidgetPublicar,1500); }catch(_){}
 }
 /* V185: Mercury (ya no se actualiza), Inversiones, Préstamos y Devoluciones viven en Firebase.
@@ -11623,7 +11625,8 @@ function nmWidgetResumen(){
    compartiendo los cálculos entre el widget y el chat */
 let _nmWidT=null, _nmWidN=0;
 function nmWidgetPublicar(){ if(!nmFbActivo()||!NMFB.esAdmin()) return; try{ rhPlCargar(); }catch(_){}
-  clearTimeout(_nmWidT); const yo=++_nmWidN; _nmWidT=setTimeout(()=>nmWidgetPasos(yo),5000); }
+  clearTimeout(_nmWidT); const yo=++_nmWidN; const ir=()=>{ const lo=$("#loginOverlay"); if(lo&&lo.classList.contains("show")){ _nmWidT=setTimeout(ir,4000); return; } nmWidgetPasos(yo); };   // V333: nunca mientras se está entrando
+  _nmWidT=setTimeout(ir,6000); }
 async function nmWidgetPasos(yo){
   const M={}, pausa=()=>new Promise(r=>setTimeout(r,60));
   const con=(f)=>{ const sv={cur:CUR,emp:STATE.empresa,base:STATE.resBase,yr:STATE.year,ch:STATE.clasifHoja}; STATE._pnlMemo=M;
